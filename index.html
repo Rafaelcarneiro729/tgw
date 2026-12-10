@@ -594,6 +594,7 @@ function nice(m){m=String(m&&m.message||m||'');const en=lang==='en';
  if(/JWT|expired|401/i.test(m))return en?'Please sign in again.':'Entre de novo, por favor.';
  return m}
 /* ---------- som de boas-vindas (sintetizado, original) ---------- */
+const DEF_SND=t=>location.origin+location.pathname.replace(/[^/]*$/,'')+'sounds/'+({bass:1,gtr:1,ac:1,oth:1}[t]?t:'gtr')+'.mp3';
 const TGWSound={
  midi:m=>440*Math.pow(2,(m-69)/12),
  ks(out,sr,t0,f,dur,o){o=o||{};const N=Math.max(2,Math.round(sr/f)),buf=new Float32Array(N);let lp=0;const br=o.bright??.5;for(let i=0;i<N;i++){const r=Math.random()*2-1;lp=lp+(r-lp)*br;buf[i]=lp}
@@ -619,9 +620,9 @@ const TGWSound={
  muted(){return !!lsGet('tgw.mute',0)},
  pre(url){this._u=url;this._ab=url?fetch(url).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}):null;if(this._ab)this._ab.catch(()=>{})},
  playClip(url,type){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const ctx=this.ctx=this.ctx||new C();if(ctx.state==='suspended')ctx.resume();
-  if(!url)return this.play(type);if(this._u!==url)this.pre(url);
+  if(!url)url=DEF_SND(type);if(this._u!==url)this.pre(url);
   this._ab.then(ab=>ctx.decodeAudioData(ab.slice(0))).then(buf=>{const s=ctx.createBufferSource();s.buffer=buf;const g=ctx.createGain(),t=ctx.currentTime,L=Math.min(buf.duration,4.5);g.gain.setValueAtTime(1,t);g.gain.setValueAtTime(1,t+Math.max(0,L-.5));g.gain.linearRampToValueAtTime(0,t+L);s.connect(g).connect(ctx.destination);s.start(t);s.stop(t+L+.05)}).catch(()=>this.play(type))}};window.TGWSound=TGWSound;
-function showIntro(p,code){const en=lang==='en',ty=p.ty||'gtr',su=p.sd?BLOB+p.sd:'';if(su)TGWSound.pre(su);const el=document.createElement('div');el.className='intro';
+function showIntro(p,code){const en=lang==='en',ty=p.ty||'gtr',su=p.sd?BLOB+p.sd:DEF_SND(ty);TGWSound.pre(su);const el=document.createElement('div');el.className='intro';
  el.innerHTML='<div class="intro-in"><span class="intro-seal">'+LOGO+'</span><div class="dc intro-h">'+esc((en?'Hi':'Olá')+(p.n?', '+p.n:'')+'!')+'</div><p>'+esc(p.i?(en?'Your '+p.i+' is on the bench.':'Seu '+p.i+' está na bancada.'):(en?'Your instrument is on the bench.':'Seu instrumento está na bancada.'))+'</p><button class="btn pri intro-go">▶ '+esc(en?'See status':'Ver status')+'</button><button class="intro-mute">'+esc(en?'Open without sound':'Abrir sem som')+'</button></div>';
  document.body.appendChild(el);requestAnimationFrame(()=>el.classList.add('on'));
  const close=snd=>{if(snd)TGWSound.playClip(su,ty);else lsSet('tgw.mute',1);try{sessionStorage.setItem('tgw.i.'+code,1)}catch(e){}el.classList.remove('on');el.classList.add('out');setTimeout(()=>el.remove(),600)};
