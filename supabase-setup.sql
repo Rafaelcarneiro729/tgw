@@ -59,6 +59,10 @@ end $$;
 revoke all on function public.submit_request(jsonb) from public;
 grant execute on function public.submit_request(jsonb) to anon, authenticated;
 
+-- permissoes de acesso (projetos novos do Supabase nao dao isso sozinhos)
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.docs, public.status, public.requests to authenticated;
+
 -- fotos (publicas para o cliente ver o "depois")
 insert into storage.buckets (id, name, public) values ('photos', 'photos', true)
   on conflict (id) do nothing;
