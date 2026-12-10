@@ -201,6 +201,13 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--brass);b
 .inch{color:var(--mute);font-weight:400;font-size:12.5px;display:block}
 @media(min-width:860px){.list{grid-template-columns:repeat(2,minmax(0,1fr))}.formw{max-width:720px}}
 @media(prefers-reduced-motion:reduce){.btn,.list .card{transition:none}}
+.intro{position:fixed;inset:0;z-index:90;background:radial-gradient(circle at 50% 40%,#2a221b,#16130F 70%);display:flex;align-items:center;justify-content:center;text-align:center;color:#F4F4F2;opacity:0;transition:opacity .45s}
+.intro.on{opacity:1}.intro.out{opacity:0;pointer-events:none}
+.intro-in{padding:24px;max-width:360px}.intro-seal svg{width:120px;height:120px;filter:drop-shadow(0 8px 24px rgba(0,0,0,.5))}
+.intro-h{font-size:40px;margin:14px 0 4px;color:#F4F4F2}.intro p{color:#A8D5C2;margin:0 0 22px}
+.intro-go{font-size:18px;padding:14px 28px;border-radius:999px;background:#E4572E!important;border-color:#E4572E!important;color:#fff!important}
+.intro-mute{display:block;margin:16px auto 0;background:none;border:0;color:#bdb6ad;font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}
+.sndbtn{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:40;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.15);background:#16130F;color:#fff;font-size:18px;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}
 </style>
 </head>
 <body>
@@ -275,7 +282,7 @@ const jobCost=id=>partsOf(id).reduce((a,p)=>a+pcost(p),0);
 const first=n=>String(n||'').trim().split(/\s+/)[0]||'';
 
 function clientPayload(j){const sp={b:{},a:{}};SP.forEach(([k])=>{if(j.specs?.b?.[k])sp.b[k]=j.specs.b[k];if(j.specs?.a?.[k])sp.a[k]=j.specs.a[k]});
- return Object.assign(shopInfo(),{v:1,n:first(j.client),i:j.instrument||'',s:j.stage||0,sv:j.services||[],o:j.other||'',a:j.attention||'',m:j.noteClient||'',d:j.dateIn||'',e:j.eta||'',p:((j.stage===2||j.stage>=6)&&j.price)?+j.price:0,pd:!!j.paid,ot:j.outAt||'',cu:cur(),k:j.code,bg:S.settings.bg||'',ph:(j.photos?.a||[])[0]||'',l:j.lang||'pt',u:Date.now(),lo:(j.log||[]).map(x=>[x.s,x.t]),sp})}
+ return Object.assign(shopInfo(),{v:1,n:first(j.client),i:j.instrument||'',ty:j.type||'gtr',s:j.stage||0,sv:j.services||[],o:j.other||'',a:j.attention||'',m:j.noteClient||'',d:j.dateIn||'',e:j.eta||'',p:((j.stage===2||j.stage>=6)&&j.price)?+j.price:0,pd:!!j.paid,ot:j.outAt||'',cu:cur(),k:j.code,bg:S.settings.bg||'',ph:(j.photos?.a||[])[0]||'',l:j.lang||'pt',u:Date.now(),lo:(j.log||[]).map(x=>[x.s,x.t]),sp})}
 function clientLink(j){if(!j.scode){toast(lang==='en'?'Save the job first':'Salve o trabalho primeiro');return ''}return base()+'?s='+j.scode}
 function statusMsg(j){const l=j.lang||'pt',lk=clientLink(j);if(!lk)return '';const n=first(j.client),s=stName(j.stage,l);
  return l==='en'?`Hi ${n}! Update on your ${j.instrument||'instrument'}: *${s}*.\n${stDesc(j.stage,l)}${j.stage===2&&j.price?'\nQuote: '+money(j.price):''}${j.stage>=6&&j.price?'\nTotal: '+money(j.price)+(j.paid?' (paid, thank you!)':' · invoice and payment options at the link'):''}\nFollow it here: ${lk}\n— ${S.settings.shop||''}`
@@ -546,6 +553,37 @@ function nice(m){m=String(m&&m.message||m||'');const en=lang==='en';
  if(/rate limit|too many/i.test(m))return en?'Too many tries. Wait a few minutes.':'Muitas tentativas. Espere alguns minutos.';
  if(/JWT|expired|401/i.test(m))return en?'Please sign in again.':'Entre de novo, por favor.';
  return m}
+/* ---------- som de boas-vindas (sintetizado, original) ---------- */
+const TGWSound={
+ midi:m=>440*Math.pow(2,(m-69)/12),
+ ks(out,sr,t0,f,dur,o){o=o||{};const N=Math.max(2,Math.round(sr/f)),buf=new Float32Array(N);let lp=0;const br=o.bright??.5;for(let i=0;i<N;i++){const r=Math.random()*2-1;lp=lp+(r-lp)*br;buf[i]=lp}
+  const s0=Math.floor(t0*sr),len=Math.floor(dur*sr),dec=o.decay??.996,g=o.gain??.5;let prev=0;
+  for(let n=0;n<len&&s0+n<out.length;n++){const k=n%N,y=buf[k];const nv=dec*.5*(y+prev);prev=y;buf[k]=nv;const env=n>len-600?(len-n)/600:1;out[s0+n]+=y*g*env}},
+ sine(out,sr,t0,f,dur,g,f2){const s0=Math.floor(t0*sr),len=Math.floor(dur*sr);let ph=0;for(let n=0;n<len&&s0+n<out.length;n++){const p=n/len,fr=f2?f+(f2-f)*Math.min(1,p*6):f;ph+=2*Math.PI*fr/sr;const env=Math.min(1,n/(.004*sr))*Math.exp(-p*5);out[s0+n]+=Math.sin(ph)*g*env}},
+ bell(out,sr,t0,f,dur,g){[[1,1],[2.76,.35],[5.4,.15]].forEach(([m,a])=>{const s0=Math.floor(t0*sr),len=Math.floor(dur*sr);for(let n=0;n<len&&s0+n<out.length;n++){out[s0+n]+=Math.sin(2*Math.PI*f*m*n/sr)*g*a*Math.min(1,n/(.003*sr))*Math.exp(-n/sr*(2.2+m))}})},
+ hat(out,sr,t0,g){const s0=Math.floor(t0*sr),len=Math.floor(.05*sr);let p=0;for(let n=0;n<len&&s0+n<out.length;n++){const r=Math.random()*2-1,h=r-p;p=r;out[s0+n]+=h*g*Math.exp(-n/(.012*sr))}},
+ render(type,sr){const D=3.2,out=new Float32Array(Math.floor(D*sr)),M=this.midi;
+  if(type==='bass'){const st=60/104/4;const pat=[[0,28,2],[3,28,1],[4,40,1],[6,31,2],[8,33,2],[10,28,1],[11,31,1],[12,33,1],[13,35,1],[14,36,2],[16,28,6]];
+   pat.forEach(([s,m,l])=>{this.ks(out,sr,s*st,M(m),l*st+.12,{bright:.25,decay:.998,gain:.7});this.sine(out,sr,s*st,M(m),l*st+.1,.35)});
+   [0,8,16].forEach(s=>this.sine(out,sr,s*st,120,.25,.6,45));for(let s=2;s<16;s+=2)this.hat(out,sr,s*st,s%4===2?.12:.07)}
+  else if(type==='gtr'){const st=.11;const lick=[[0,57],[1,60],[2,62],[3,64],[4,67],[5,69],[7,67],[8,69]];lick.forEach(([s,m])=>this.ks(out,sr,s*st,M(m),.5,{bright:.7,decay:.997,gain:.45}));
+   [45,52,57,64].forEach((m,i)=>this.ks(out,sr,1.15+i*.012,M(m),2,{bright:.6,decay:.999,gain:.35}));
+   for(let i=0;i<out.length;i++)out[i]=Math.tanh(out[i]*3.2)*.42}
+  else if(type==='ac'){const ch=[43,47,50,55,59,67];[0,.42].forEach((t,k)=>{const o=k?[...ch].reverse():ch;o.forEach((m,i)=>this.ks(out,sr,t+i*.016,M(m),2.6,{bright:.85,decay:.9985,gain:.22}))});
+   [[.9,62],[1.05,64],[1.2,67]].forEach(([t,m])=>this.ks(out,sr,t,M(m),1.8,{bright:.8,decay:.998,gain:.25}))}
+  else{[72,76,79,84].forEach((m,i)=>this.bell(out,sr,i*.16,M(m),2,.18))}
+  const fade=Math.floor(.4*sr);for(let i=0;i<fade;i++)out[out.length-fade+i]*=1-i/fade;
+  let pk=0;for(const v of out)pk=Math.max(pk,Math.abs(v));if(pk>0)for(let i=0;i<out.length;i++)out[i]*=.8/pk;return out},
+ play(type){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const ctx=this.ctx=this.ctx||new C();if(ctx.state==='suspended')ctx.resume();
+  const data=this.render(type,ctx.sampleRate),b=ctx.createBuffer(1,data.length,ctx.sampleRate);b.getChannelData(0).set(data);const s=ctx.createBufferSource();s.buffer=b;const g=ctx.createGain();g.gain.value=.9;s.connect(g).connect(ctx.destination);s.start()}catch(e){console.error(e)}},
+ muted(){return !!lsGet('tgw.mute',0)}};window.TGWSound=TGWSound;
+function showIntro(p,code){const en=lang==='en',ty=p.ty||'gtr';const el=document.createElement('div');el.className='intro';
+ el.innerHTML='<div class="intro-in"><span class="intro-seal">'+LOGO+'</span><div class="dc intro-h">'+esc((en?'Hi':'Olá')+(p.n?', '+p.n:'')+'!')+'</div><p>'+esc(p.i?(en?'Your '+p.i+' is on the bench.':'Seu '+p.i+' está na bancada.'):(en?'Your instrument is on the bench.':'Seu instrumento está na bancada.'))+'</p><button class="btn pri intro-go">▶ '+esc(en?'See status':'Ver status')+'</button><button class="intro-mute">'+esc(en?'Open without sound':'Abrir sem som')+'</button></div>';
+ document.body.appendChild(el);requestAnimationFrame(()=>el.classList.add('on'));
+ const close=snd=>{if(snd)TGWSound.play(ty);else lsSet('tgw.mute',1);try{sessionStorage.setItem('tgw.i.'+code,1)}catch(e){}el.classList.remove('on');el.classList.add('out');setTimeout(()=>el.remove(),600)};
+ el.querySelector('.intro-go').onclick=()=>close(true);el.querySelector('.intro-mute').onclick=()=>close(false)}
+function soundBtn(p){const b=document.createElement('button');b.className='sndbtn';const upd=()=>{b.textContent=TGWSound.muted()?'🔇':'🔊';b.setAttribute('aria-label',TGWSound.muted()?'sound off':'sound on')};upd();
+ b.onclick=()=>{if(TGWSound.muted()){lsSet('tgw.mute',0);TGWSound.play(p.ty||'gtr')}else lsSet('tgw.mute',1);upd()};return b}
 const SB={sess:lsGet('tgw.sess',null),
  async tok(){const x=this.sess;if(x&&x.expires_at*1000<Date.now()+60000){try{const r=await fetch(SBU+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SBK,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:x.refresh_token})});if(r.ok){this.set(await r.json())}else{this.set(null)}}catch(e){}}return this.sess?this.sess.access_token:''},
  set(x){this.sess=x;lsSet('tgw.sess',x)},
@@ -585,7 +623,7 @@ async function boot(){const q=new URLSearchParams(location.search);
  if(!SBU||!SBK){$('#app').innerHTML='<main><div class="wrap"><div class="sec"><h3>Falta configurar</h3><p>Preencha o arquivo config.js com a URL e a chave pública do Supabase.</p></div></div></main>';return}
  const code=q.get('s')||(location.search.match(/^\?([A-Z0-9]{5})$/)||[])[1];
  if(code){mode='client';let shown=0;const load=async()=>{try{const p=await SB.rpc('get_status',{c:code});if(!p){$('#app').innerHTML='<main><div class="wrap"><div class="empty"><h2>'+esc(lang==='en'?'Link not found':'Link não encontrado')+'</h2><p>'+esc(lang==='en'?'Ask the shop for a new link.':'Peça um novo link para a oficina.')+'</p></div></div></main>';return}
-   if(!lsGet('lt.langSet',0)&&p.l)lang=p.l;const y=scrollY;$('#app').innerHTML=vStatus(p);scrollTo(0,y);const ci=$('#cph');if(ci)ci.onerror=()=>ci.parentNode.remove();document.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>copy(b.dataset.cp));document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{lsSet('lt.langSet',1);lang=b.dataset.lang;load()});shown=1}catch(e){console.error(e);if(!shown)$('#app').innerHTML='<main><div class="wrap"><div class="empty"><h2>'+esc(lang==='en'?'Can’t load right now':'Não deu para carregar agora')+'</h2><p>'+esc(nice(e))+'</p><button class="btn pri" id="rtry">'+esc(lang==='en'?'Try again':'Tentar de novo')+'</button></div></div></main>';const b=$('#rtry');if(b)b.onclick=()=>{b.disabled=true;load()}}};
+   if(!lsGet('lt.langSet',0)&&p.l)lang=p.l;const y=scrollY;$('#app').innerHTML=vStatus(p);scrollTo(0,y);const ci=$('#cph');if(ci)ci.onerror=()=>ci.parentNode.remove();document.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>copy(b.dataset.cp));document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{lsSet('lt.langSet',1);lang=b.dataset.lang;load()});if(!shown){document.body.appendChild(soundBtn(p));let seen=0;try{seen=sessionStorage.getItem('tgw.i.'+code)}catch(e){}if(!seen&&!TGWSound.muted())showIntro(p,code)}shown=1}catch(e){console.error(e);if(!shown)$('#app').innerHTML='<main><div class="wrap"><div class="empty"><h2>'+esc(lang==='en'?'Can’t load right now':'Não deu para carregar agora')+'</h2><p>'+esc(nice(e))+'</p><button class="btn pri" id="rtry">'+esc(lang==='en'?'Try again':'Tentar de novo')+'</button></div></div></main>';const b=$('#rtry');if(b)b.onclick=()=>{b.disabled=true;load()}}};
   await load();setInterval(()=>{if(!document.hidden)load()},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});return}
  if(q.has('pedido')||q.has('p')){mode='client';try{const p=await SB.rpc('get_status',{c:'_shop'})||{};$('#app').innerHTML=vIntake(p);bindIntake(p)}catch(e){$('#app').innerHTML=vIntake({});bindIntake({})}return}
  if(location.hash.startsWith('#st-')||location.hash.startsWith('#pd-')){mode='client';route();return}
