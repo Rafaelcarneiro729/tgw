@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Truss Guitar Works</title>
+<meta name="description" content="Truss Guitar Works (Bancada do Luthier) is a bilingual (Portuguese and English) workshop app for a guitar luthier: track setup and repair jobs by stage, log parts bought and what they cost, see profit per job, and send clients a status link, quote approval, invoice with payment options and a review request by WhatsApp or iMessage, with measurements in millimeters and inches. It also builds before-and-after banners for social media from job photos. Branded with a round TGW seal over six strings in ebony, sunburst orange and pickguard mint, with job progress drawn as frets.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TGW">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<script src="config.js"></script>
+<meta name="theme-color" content="#16130F">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, sure workshop tool, the confidence of a well-kept bench.
+   IDEA: the guitar neck itself; every job's progress is a fretboard, each stage a fret.
+   PICTURE: a rosewood fretboard bar with brass fill and a pearl inlay at the current stage.
+   COLOUR and TYPE: rosewood brown bands, warm white ground, brass accent, seafoam for "ready"; Big Shoulders Display (headstock decal) + Inter.
+   LAYOUT: phone first, one column, sticky rosewood header, bottom tab bar like an iPhone app. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f2,#110b09);--card:light-dark(#fff,#1c1310);--ink:light-dark(#1d1512,#f2eadf);--mute:light-dark(#6d5f57,#a99a8f);--line:light-dark(#e6ddd2,#352620);--soft:light-dark(#efe8de,#261a16);--wood:#16130F;--wood2:#2b2722;--brass:#E4572E;--brass2:#A8D5C2;--sea:#3fa58c;--red:#c8473a;--ivory:#F4F4F2}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip}
+h1,h2,h3,.dc{font-family:"Big Shoulders Display",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,8vw,46px)}h2{font-size:28px}h3{font-size:21px;font-weight:600}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+.top{background:linear-gradient(100deg,var(--wood) 0%,var(--wood2) 55%,var(--wood) 100%);color:var(--ivory);padding:calc(env(safe-area-inset-top) + 14px) 0 16px;position:sticky;top:0;z-index:5;box-shadow:0 1px 0 #0006}
+.top .wrap{display:flex;align-items:center;gap:12px}
+.top .dc{font-size:26px;letter-spacing:.01em}
+.top small{display:block;color:var(--brass2);font-size:13px}
+.grow{flex:1}
+.lg{display:flex;border:1px solid #fff4;border-radius:999px;overflow:hidden}
+.lg button{background:none;border:0;padding:6px 10px;min-height:36px;font-size:13px;font-weight:600;color:#f4ecdfaa}
+.lg button.on{background:var(--brass);color:var(--wood)}
+main{padding:18px 0 calc(110px + env(safe-area-inset-bottom))}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.tabs button{background:none;border:0;padding:8px 2px 10px;display:grid;justify-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--mute);min-height:56px}
+.tabs button svg{width:24px;height:24px}
+.tabs button.on{color:var(--ink)}.tabs button.on svg{color:var(--brass)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.stat b{display:block;font:700 clamp(20px,5.4vw,28px)/1.1 "Big Shoulders Display",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat span{font-size:13px;color:var(--mute)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:15px;text-decoration:none;color:var(--ink)}
+.btn.pri{background:var(--wood);border-color:var(--wood);color:var(--ivory)}
+.btn.br{background:var(--brass);border-color:var(--brass);color:#16130F}
+.btn.wa{background:#1f9d55;border-color:#1f9d55;color:#fff}
+.btn.im{background:#2f7cf6;border-color:#2f7cf6;color:#fff}
+.btn.dan{color:var(--red)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px;border-radius:10px}
+.btn.full{width:100%}
+.btn svg{width:18px;height:18px;flex:none}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--soft);border-radius:12px;padding:3px;margin:16px 0 12px}
+.seg button{border:0;background:none;border-radius:10px;min-height:40px;font-weight:600;font-size:14px;color:var(--mute)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002}
+input,select,textarea{width:100%;font-size:16px;padding:11px 12px;border-radius:11px;border:1px solid var(--line);background:var(--card);min-height:44px}
+textarea{min-height:84px;resize:vertical}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 5px}
+.hint{font-size:13px;color:var(--mute);margin:4px 0 0}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+.job{display:block;width:100%;text-align:left}
+.job .hd{display:flex;gap:8px;align-items:baseline}
+.job .nm{font-weight:700;font-size:17px}
+.code{font:600 13px/1 Inter;color:var(--mute);background:var(--soft);padding:4px 7px;border-radius:6px}
+.meta{font-size:14px;color:var(--mute)}
+.late{color:var(--red);font-weight:600}
+.money{white-space:nowrap;font-variant-numeric:tabular-nums}
+.empty{text-align:center;padding:34px 16px;color:var(--mute)}
+.empty svg{width:120px;height:auto;margin-bottom:8px;opacity:.85}
+/* fretboard progress */
+.fb{position:relative;height:16px;border-radius:5px;background:linear-gradient(180deg,#2b2722,#16130F);overflow:hidden;margin:10px 0 6px;box-shadow:inset 0 -2px 0 #0005}
+.fb .fill{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#b8401d,var(--brass));transition:width .6s ease}
+.fb .fr{position:absolute;top:0;bottom:0;width:2px;background:linear-gradient(180deg,#eee,#9a9a9a);opacity:.85}
+.fb .dot{position:absolute;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#d9d2c6 60%,#a79f94)}
+.fb.big{height:46px;border-radius:8px}
+.fb.big .dot{width:14px;height:14px;margin:-7px 0 0 -7px}
+.fb.big .cur{width:22px;height:22px;margin:-11px 0 0 -11px;background:radial-gradient(circle at 35% 35%,#fff,var(--brass2) 55%,#b8401d);box-shadow:0 0 0 0 #A8D5C288;animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 12px #A8D5C200}100%{box-shadow:0 0 0 0 #A8D5C200}}
+@media (prefers-reduced-motion:reduce){.fb .fill{transition:none}.fb.big .cur{animation:none}}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--soft)}
+.pill.s0{background:#E4572E2e;color:light-dark(#a63a17,#A8D5C2)}.pill.s1{background:#2f7cf622;color:light-dark(#1f5bbd,#8db6ff)}.pill.s2{background:#3fa58c26;color:light-dark(#1f7560,#7fd6bf)}
+/* sheet */
+.sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;display:none}
+.sheet.on{display:block}
+.sheet .bar{position:sticky;top:0;z-index:2;background:var(--card);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 8px) 0 8px}
+.sheet .bar .wrap{display:flex;align-items:center;gap:8px}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 14px 14px;margin:12px 0}
+.sec>h3{margin:10px 0 2px}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 12px;font-size:14px;min-height:38px}
+.chip.on{background:var(--wood);border-color:var(--wood);color:var(--ivory)}
+.spec{width:100%;border-collapse:collapse;font-size:14px}
+.spec th{font-size:13px;color:var(--mute);font-weight:600;text-align:right;padding:4px}
+.spec th:first-child,.spec td:first-child{text-align:left}
+.spec td{padding:4px;border-top:1px solid var(--line);vertical-align:middle}
+.spec td input{min-height:40px;padding:7px 8px;text-align:right}
+.spec td.v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:8px}
+.ph div{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--soft)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph button{position:absolute;top:4px;right:4px;width:30px;height:30px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:16px;line-height:1}
+.ph label.add{margin:0;display:grid;place-items:center;aspect-ratio:1;border:2px dashed var(--line);border-radius:10px;color:var(--mute);font-size:13px;text-align:center;cursor:pointer}
+.ph label.add input{display:none}
+.sum{display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line);font-size:15px}
+.sum b{font-variant-numeric:tabular-nums}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;z-index:40;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+.dlg{position:fixed;inset:0;z-index:50;background:#0008;display:none;place-items:center;padding:20px}
+.dlg.on{display:grid}
+.dlg .card{max-width:420px;width:100%}
+.note{background:#E4572E1c;border:1px solid #E4572E55;border-radius:12px;padding:10px 12px;font-size:14px}
+/* client page */
+.hero{position:relative;overflow:hidden;background:var(--wood);color:var(--ivory);padding:30px 0 34px}
+.bgx{position:absolute;inset:-24px;background-size:cover;background-position:center;filter:blur(5px) saturate(1.2);transform:translateZ(0);z-index:0;pointer-events:none}
+.bgo{position:absolute;inset:0;background:linear-gradient(100deg,#16130Fd9 0%,#16130F66 60%,#16130Fb3 100%);z-index:0;pointer-events:none}
+.top{overflow:hidden}.top>.wrap,.hero>.wrap{position:relative;z-index:1}
+.ico{flex:none;width:44px;height:44px;border-radius:12px;background:var(--soft);display:grid;place-items:center;color:var(--wood2)}
+.ico svg{width:34px;height:34px}
+:root[data-theme=dark] .ico,.ico{color:light-dark(#2b2722,#A8D5C2)}
+.qa{display:flex;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.qa .btn{flex:1 1 0}.qa .btn.wa,.qa .btn.im{flex:0 0 44px;padding:0}
+.alert{background:var(--card);border:1px solid var(--line);border-left:0;border-radius:16px;margin-bottom:14px;overflow:hidden}
+.alert h3{padding:12px 14px 4px;font-size:19px}
+.alert button{display:flex;width:100%;gap:10px;align-items:center;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:10px 14px;min-height:48px}
+.alert i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--brass)}.alert i.r{background:var(--red)}.alert i.g{background:var(--sea)}
+.shot{border-radius:16px;overflow:hidden;margin-bottom:10px;background:var(--soft)}.shot img{display:block;width:100%;max-height:420px;object-fit:cover}
+.bgprev{height:120px;border-radius:12px;background-size:cover;background-position:center;margin-top:8px;filter:blur(3px);transform:scale(1)}
+.hero h1{font-size:clamp(34px,9vw,52px);margin:6px 0 4px}
+.hero p{margin:0;color:#dcdcd8}
+.hero .fb.big{margin:22px 0 8px}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)}
+.steps li:first-child{border-top:0}
+.steps i{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);margin-top:1px;display:grid;place-items:center}
+.steps li.done i{background:var(--brass);border-color:var(--brass)}
+.steps li.now i{border-color:var(--brass);box-shadow:0 0 0 4px #E4572E33}
+.steps li.done i svg{width:13px;height:13px;color:#16130F}
+.steps .t{font-size:13px;color:var(--mute)}
+.steps li:not(.done):not(.now) b{color:var(--mute);font-weight:500}
+canvas.pv{width:100%;height:auto;border-radius:12px;display:block;background:var(--soft)}
+.scroll{overflow-x:auto}
+@media(max-width:600px){.g2{grid-template-columns:minmax(0,1fr)}.stats{gap:8px}.stat{padding:10px}}
+
+/* REFRESH: quieter surfaces, soft depth, Inter Tight display, roomier grid on wide screens */
+:root{--bg:light-dark(#f4f4f2,#0d0907);--card:light-dark(#fff,#1a1815);--line:light-dark(#e4e4e0,#2a2825);--soft:light-dark(#eeeeeb,#201e1b);--mute:light-dark(#5f5c58,#a6a29d);--r:18px;--sh:0 1px 2px rgb(45 22 12/.05),0 6px 20px rgb(45 22 12/.06)}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em}
+.dc,.greet h1,.hero h1,.stat b,.inv .tot b{font-family:"Big Shoulders Display","Inter Tight",sans-serif;font-weight:800;letter-spacing:0}
+.top .dc{font-size:26px;text-transform:uppercase;letter-spacing:.02em}
+.logo{flex:none;width:48px;height:48px;display:block}
+.logo svg{width:100%;height:100%;display:block}
+h3{font-size:19px;font-weight:650}
+.top .dc{font-size:22px;font-weight:700}
+.top small{font-size:12.5px;opacity:.9}
+.wrap{max-width:1080px}
+.card,.sec,.stat,.alert{border-radius:var(--r);border:1px solid var(--line);box-shadow:var(--sh)}
+:root[data-theme=dark] .card,:root[data-theme=dark] .sec,:root[data-theme=dark] .stat,:root[data-theme=dark] .alert{box-shadow:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .card,:root:not([data-theme=light]) .sec,:root:not([data-theme=light]) .stat,:root:not([data-theme=light]) .alert{box-shadow:none}}
+.sec{padding:8px 18px 18px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat{padding:16px}
+.stat b{font:700 clamp(22px,5vw,30px)/1.1 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em}
+.stat span{font-size:13px}
+.btn{border-radius:12px;transition:transform .12s ease,background .15s ease,box-shadow .15s ease}
+.btn:hover{box-shadow:0 2px 10px rgb(0 0 0/.08)}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:linear-gradient(180deg,#2b2722,#16130F)}
+.chip{transition:background .15s ease}
+input,select,textarea{border-radius:12px;transition:border-color .15s ease,box-shadow .15s ease}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--brass);box-shadow:0 0 0 4px #E4572E2b}
+.seg{border-radius:14px;padding:4px}
+.seg button{border-radius:11px}
+.tabs .wrap{max-width:560px}
+.tabs button{position:relative}
+.tabs button.on::after{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--brass)}
+.greet{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:6px 16px;margin:4px 0 18px}
+.greet h1{font-size:clamp(28px,6vw,40px);font-weight:700}
+.greet p{margin:0;color:var(--mute);font-size:14px}
+.list{display:grid;gap:12px}
+.list .card{margin:0;transition:transform .15s ease,box-shadow .15s ease}
+.list .card:hover{transform:translateY(-1px)}
+.job .nm{font-family:"Inter Tight",Inter,sans-serif;font-size:18px;letter-spacing:-.01em}
+.inv{border-color:var(--brass)}
+.inv .tot{display:flex;justify-content:space-between;align-items:baseline;padding:12px 0 4px;border-top:1px solid var(--line);margin-top:8px}
+.inv .tot b{font:700 34px/1 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em}
+.pay{display:grid;gap:8px;margin-top:12px}
+.pay .pm{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.pay .pm b{min-width:72px}
+.pay .pm span{flex:1;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.terms{font-size:13px;color:var(--mute);white-space:pre-wrap;margin:6px 0 0}
+.inch{color:var(--mute);font-weight:400;font-size:12.5px;display:block}
+@media(min-width:860px){.list{grid-template-columns:repeat(2,minmax(0,1fr))}.formw{max-width:720px}}
+@media(prefers-reduced-motion:reduce){.btn,.list .card{transition:none}}
+</style>
+</head>
+<body>
+<div id="app"><div class="wrap" style="padding-top:60px;text-align:center;color:#888">Carregando a bancada…</div></div>
+<div class="sheet" id="sheet"></div>
+<div class="dlg" id="dlg"><div class="card" id="dlgc"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+{
+const CFG=window.TGW_CONFIG||{};const SBU=(CFG.url||'').replace(/\/$/,''),SBK=CFG.key||'';
+const BLOB=SBU+'/storage/v1/object/public/photos/';
+const ARTIFACT_URL='';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const addDays=(s,n)=>{const [y,m,d]=s.split('-').map(Number);const x=new Date(y,m-1,d+n);return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate())};
+const pd=s=>{if(!s)return null;const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const digits=s=>String(s||'').replace(/\D/g,'');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+
+/* ---------- textos PT / EN ---------- */
+const T={pt:{jobs:'Trabalhos',parts:'Peças',banner:'Banner',settings:'Ajustes',todo:'A fazer',doing:'Em andamento',done:'Concluídos',onBench:'Na bancada',toReceive:'A receber',monthProfit:'Lucro do mês',newJob:'Novo trabalho',importReq:'Importar pedido',reqLink:'Link de pedido',search:'Buscar cliente, instrumento ou código',noJobs:'Nada aqui ainda.',noJobsHint:'Toque em “Novo trabalho” ou mande o link de pedido para um cliente.',client:'Cliente',phone:'WhatsApp / telefone',clientLang:'Idioma do cliente',instrument:'Instrumento (marca e modelo)',type:'Tipo',services:'Serviços',other:'Outro serviço',request:'O que o cliente precisa',attention:'Atenção especial pedida pelo cliente',checkin:'Estado na entrada (riscos, trincas, acessórios)',checkinHint:'Protege você em caso de dúvida na entrega. Tire fotos também.',stage:'Etapa',advance:'Avançar etapa',price:'Valor do serviço',paid:'Pago',eta:'Previsão de entrega',dateIn:'Entrada',specs:'Medições antes e depois',before:'Antes',after:'Depois',photos:'Fotos',photosB:'Antes',photosA:'Depois',add:'Adicionar',noteClient:'Recado para o cliente (aparece na página dele)',nextRev:'Próxima revisão sugerida',save:'Salvar',cancel:'Cancelar',del:'Excluir',delQ:'Excluir este trabalho? Isso não pode ser desfeito.',sendWa:'Status no WhatsApp',sendIm:'Status no iMessage',copyLink:'Copiar link do cliente',preview:'Ver página do cliente',partsUsed:'Peças usadas neste trabalho',partsCost:'Custo das peças',profit:'Lucro',addPart:'Adicionar peça',partName:'Peça',supplier:'Fornecedor',cost:'Valor pago',qty:'Qtd',date:'Data',linkJob:'Usada no trabalho',stock:'Em estoque',spentMonth:'Gasto no mês',spentAll:'Total em peças',inStock:'Peças sem trabalho',noParts:'Nenhuma peça registrada.',category:'Categoria',shop:'Nome da oficina',owner:'Seu nome',wa:'Seu WhatsApp (com código do país, ex.: 55 11 99999-9999)',im:'Seu iMessage (telefone ou e-mail Apple)',ig:'Instagram (sem @)',city:'Cidade',tagline:'Frase da marca',currency:'Moeda',pubLink:'Link público deste app',pubHint:'O link que o cliente abre. Compartilhe o app como público no menu Compartilhar do Claude e cole o link aqui.',backup:'Backup',copyJson:'Copiar backup',dlJson:'Baixar backup',restore:'Restaurar backup',restoreHint:'Cole aqui um backup copiado antes.',paste:'Cole aqui a mensagem que o cliente mandou',importBtn:'Criar trabalho',copied:'Copiado',saved:'Salvo',needLink:'Defina o link público em Ajustes primeiro.',localMode:'Modo local: os dados ficam só neste aparelho. Entre no Claude para salvar na nuvem.',remind:'Lembrar revisão',due:'Revisão vence',late:'atrasado',genCaption:'Escrever legenda com Claude',caption:'Legenda',format:'Formato',feed:'Feed 4:5',story:'Story 9:16',bLang:'Idioma do banner',both:'PT + EN',headline:'Título',sub:'Subtítulo',fromJob:'Usar fotos do trabalho',none:'Nenhum',dlPng:'Baixar imagem',holdSave:'No iPhone, você também pode tocar e segurar a imagem para salvar.',bannerEmpty:'Escolha um trabalho com fotos ou envie as fotos de antes e depois.',chooseB:'Foto antes',chooseA:'Foto depois',quote:'Orçamento',privateTitle:'Área do luthier',privateTxt:'Este é o painel privado da oficina. Se você é cliente, use o link que recebeu pelo WhatsApp ou iMessage.',useLocal:'Usar neste aparelho',back:'Voltar ao painel',approxSpec:'mm',edit:'Editar',reqSaved:'Pedido importado',badCode:'Não encontrei o código do pedido nessa mensagem.',restoreOk:'Backup restaurado',firstRun:'Comece em Ajustes: nome da oficina, WhatsApp e iMessage aparecem para o cliente e no banner.',linked:'Vinculada',jobsWithPhotos:'Trabalhos com fotos',payTitle:'Pagamentos',zelle:'Zelle (e-mail ou telefone)',venmo:'Venmo (usuário, sem @)',cashapp:'Cash App (usuário, sem $)',cardLink:'Link de pagamento com cartão (Square, Stripe, PayPal)',pix:'Chave Pix',review:'Link de avaliação no Google',reviewHint:'No Google Business Profile, toque em “Pedir avaliações” e copie o link.',termsT:'Termos de serviço',pickupDays:'Prazo para retirada (dias)',termsHint:'Deixe em branco para usar o texto padrão, que já sai em português ou inglês conforme o cliente.',askRev:'Pedir avaliação'},
+en:{jobs:'Jobs',parts:'Parts',banner:'Banner',settings:'Settings',todo:'To do',doing:'In progress',done:'Done',onBench:'On the bench',toReceive:'Receivable',monthProfit:'Profit this month',newJob:'New job',importReq:'Import request',reqLink:'Request link',search:'Search client, instrument or code',noJobs:'Nothing here yet.',noJobsHint:'Tap “New job” or send the request link to a client.',client:'Client',phone:'WhatsApp / phone',clientLang:'Client language',instrument:'Instrument (brand and model)',type:'Type',services:'Services',other:'Other service',request:'What the client needs',attention:'Special attention the client asked for',checkin:'Condition at check-in (scratches, cracks, accessories)',checkinHint:'Protects you if questions come up at pickup. Take photos too.',stage:'Stage',advance:'Next stage',price:'Service price',paid:'Paid',eta:'Estimated delivery',dateIn:'Checked in',specs:'Measurements before and after',before:'Before',after:'After',photos:'Photos',photosB:'Before',photosA:'After',add:'Add',noteClient:'Note to client (shown on their page)',nextRev:'Suggested next check-up',save:'Save',cancel:'Cancel',del:'Delete',delQ:'Delete this job? This cannot be undone.',sendWa:'Status on WhatsApp',sendIm:'Status on iMessage',copyLink:'Copy client link',preview:'View client page',partsUsed:'Parts used on this job',partsCost:'Parts cost',profit:'Profit',addPart:'Add part',partName:'Part',supplier:'Supplier',cost:'Price paid',qty:'Qty',date:'Date',linkJob:'Used on job',stock:'In stock',spentMonth:'Spent this month',spentAll:'Total on parts',inStock:'Parts not on a job',noParts:'No parts logged yet.',category:'Category',shop:'Shop name',owner:'Your name',wa:'Your WhatsApp (with country code, e.g. 1 555 123 4567)',im:'Your iMessage (phone or Apple ID email)',ig:'Instagram (no @)',city:'City',tagline:'Brand line',currency:'Currency',pubLink:'Public link to this app',pubHint:'The link clients open. Share the app publicly from Claude’s Share menu and paste the link here.',backup:'Backup',copyJson:'Copy backup',dlJson:'Download backup',restore:'Restore backup',restoreHint:'Paste a backup you copied earlier.',paste:'Paste the message the client sent',importBtn:'Create job',copied:'Copied',saved:'Saved',needLink:'Set the public link in Settings first.',localMode:'Local mode: data stays on this device only. Sign in to Claude to save to the cloud.',remind:'Check-up reminder',due:'Check-up due',late:'late',genCaption:'Write caption with Claude',caption:'Caption',format:'Format',feed:'Feed 4:5',story:'Story 9:16',bLang:'Banner language',both:'PT + EN',headline:'Headline',sub:'Subtitle',fromJob:'Use photos from job',none:'None',dlPng:'Download image',holdSave:'On iPhone you can also press and hold the image to save it.',bannerEmpty:'Pick a job with photos or add before and after photos.',chooseB:'Before photo',chooseA:'After photo',quote:'Quote',privateTitle:'Luthier area',privateTxt:'This is the shop’s private workspace. If you are a client, use the link you got on WhatsApp or iMessage.',useLocal:'Use on this device',back:'Back to dashboard',approxSpec:'mm',edit:'Edit',reqSaved:'Request imported',badCode:'Could not find the request code in that message.',restoreOk:'Backup restored',firstRun:'Start in Settings: shop name, WhatsApp and iMessage show to clients and on the banner.',linked:'Linked',jobsWithPhotos:'Jobs with photos',payTitle:'Payments',zelle:'Zelle (email or phone)',venmo:'Venmo (username, no @)',cashapp:'Cash App ($cashtag, no $)',cardLink:'Card payment link (Square, Stripe, PayPal)',pix:'Pix key',review:'Google review link',reviewHint:'In Google Business Profile, tap “Ask for reviews” and copy the link.',termsT:'Service terms',pickupDays:'Pickup window (days)',termsHint:'Leave blank to use the default text, shown in English or Portuguese to match the client.',askRev:'Ask for review'}};
+const ST=[['rec','Recebido','Received','Seu instrumento chegou e está registrado na oficina.','Your instrument has arrived and is logged in the shop.'],['diag','Diagnóstico','Diagnosis','Estamos avaliando braço, trastes, elétrica e medições.','We are checking the neck, frets, electronics and measurements.'],['apr','Aguardando aprovação','Awaiting your approval','O orçamento está pronto. Aprove para começarmos.','The quote is ready. Approve it and we start.'],['parts','Aguardando peças','Waiting on parts','Peças encomendadas. Seguimos assim que chegarem.','Parts are on order. We continue as soon as they arrive.'],['exec','Em execução','In progress','Seu instrumento está na bancada agora.','Your instrument is on the bench right now.'],['test','Testes e ajuste fino','Testing & fine-tuning','Tocando, conferindo oitavas e deixando no ponto.','Playing it, checking intonation and dialing it in.'],['ready','Pronto para retirada','Ready for pickup','Tudo pronto! Combine a retirada com a gente.','All done! Let us know when you will pick it up.'],['out','Entregue','Delivered','Entregue. Obrigado pela confiança!','Delivered. Thanks for trusting us!']];
+const GROUP=s=>s<=3?0:s<=5?1:2;
+const SV=[['setup','Regulagem completa','Full setup'],['strings','Troca de cordas','Restring'],['truss','Ajuste do tensor','Truss rod adjustment'],['action','Altura das cordas','Action adjustment'],['inton','Oitavas','Intonation'],['frets','Nivelamento de trastes','Fret level & crown'],['polish','Polimento de trastes','Fret polish'],['refret','Troca de trastes','Refret'],['nut','Rastilho / nut','Nut work'],['elec','Elétrica e potenciômetros','Electronics & pots'],['shield','Blindagem','Shielding'],['pickups','Troca de captadores','Pickup swap'],['board','Limpeza e hidratação da escala','Fretboard clean & oil'],['bridge','Ponte / tremolo','Bridge / tremolo setup']];
+const TYPES=[['gtr','Guitarra','Electric guitar'],['bass','Baixo','Bass'],['ac','Violão','Acoustic guitar'],['oth','Outro','Other']];
+const SP=[['a6','Ação 12ª casa, corda mais grave','Action 12th fret, lowest string','mm'],['a1','Ação 12ª casa, corda mais aguda','Action 12th fret, highest string','mm'],['rel','Curvatura do braço (relief)','Neck relief','mm'],['pkb','Captador da ponte, lado grave','Bridge pickup, bass side','mm'],['pkt','Captador da ponte, lado agudo','Bridge pickup, treble side','mm'],['int','Oitavas','Intonation',''],['str','Encordoamento','String gauge',''],['tun','Afinação','Tuning','']];
+const inch=v=>{const n=parseFloat(String(v).replace(',','.'));return isNaN(n)?'':(n/25.4).toFixed(3)+' in'};
+const DEF_TERMS={pt:d=>`Nenhum serviço começa antes da aprovação do orçamento. Instrumentos prontos devem ser retirados em até ${d} dias após o aviso. Peças trocadas são devolvidas se você pedir. Danos que já existiam e foram anotados na entrada não são de nossa responsabilidade.`,en:d=>`No work starts before you approve the quote. Please pick up your instrument within ${d} days of our ready notice. Replaced parts are returned on request. Pre-existing damage noted at check-in is not our responsibility.`};
+const termsTxt=(custom,days,l)=>custom||DEF_TERMS[l==='en'?'en':'pt'](+days||30);
+const PCAT=[['str','Cordas','Strings'],['frt','Trastes','Frets'],['elec','Elétrica','Electronics'],['hw','Ferragens','Hardware'],['pk','Captadores','Pickups'],['cons','Consumíveis','Consumables'],['tool','Ferramentas','Tools']];
+let lang=lsGet('lt.lang','pt');
+const t=k=>(T[lang]&&T[lang][k])||T.pt[k]||k;
+const L=(arr,l)=>arr[(l||lang)==='en'?2:1];
+const svName=(k,l)=>{const s=SV.find(x=>x[0]===k);return s?L(s,l):k};
+const stName=(i,l)=>L(ST[i]||ST[0],l);
+const stDesc=(i,l)=>(ST[i]||ST[0])[(l||lang)==='en'?4:3];
+
+/* ---------- ícones ---------- */
+const I={jobs:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',parts:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>',banner:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><circle cx="7.5" cy="9" r="1.5"/><path d="m3 17 4-4 3 3M14 15l3-3 4 4"/></svg>',settings:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>',wa:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3Z"/></svg>',im:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.5 3 2 6.8 2 11.5c0 2.6 1.4 5 3.7 6.5-.2 1.2-.8 2.4-1.7 3.3 1.9 0 3.6-.7 4.9-1.7 1 .3 2 .4 3.1.4 5.5 0 10-3.8 10-8.5S17.5 3 12 3Z"/></svg>',chk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12 5 5 9-10"/></svg>',link:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>',gtr:'<svg viewBox="0 0 200 80" fill="none"><path d="M10 52c0-14 12-20 24-18 8 1 12-6 22-6 12 0 14 10 24 10h70l8-4h30v16h-30l-8-4H80c-10 0-12 10-24 10-10 0-14-7-22-6-12 2-24-4-24-18Z" fill="#E4572E55" stroke="#E4572E" stroke-width="2"/><circle cx="48" cy="46" r="7" stroke="#E4572E" stroke-width="2"/><path d="M90 42h76M90 46h76M90 50h76" stroke="#E4572E" stroke-width="1"/></svg>'};
+
+/* ---------- cena da oficina (fundo desfocado) e silhuetas ---------- */
+const G1=(x,y,s,r)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><rect x="-7" y="-210" width="14" height="150" rx="3" fill="#0d0b09"/><path d="M-13-236h26l-4 28h-18z" fill="#0d0b09"/><path d="M0-60c-30 0-52 8-58 26-6 18 10 30 6 46-5 20-26 30-22 58 4 30 36 46 74 46s70-16 74-46c4-28-17-38-22-58-4-16 12-28 6-46C52-52 30-60 0-60z" fill="#100e0b" stroke="#A8D5C2" stroke-opacity=".35" stroke-width="3"/><circle cx="0" cy="30" r="10" fill="#A8D5C2" fill-opacity=".25"/></g>`;
+const WS_SVG=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d3934"/><stop offset="1" stop-color="#16130F"/></linearGradient><radialGradient id="l" cx=".72" cy=".05" r=".55"><stop offset="0" stop-color="#E4572E" stop-opacity=".75"/><stop offset=".5" stop-color="#E4572E" stop-opacity=".18"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient><pattern id="p" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="14" cy="14" r="3" fill="#000" fill-opacity=".35"/></pattern></defs><rect width="1200" height="500" fill="url(#w)"/><rect x="430" y="40" width="380" height="300" fill="#4a4540" fill-opacity=".35"/><rect x="430" y="40" width="380" height="300" fill="url(#p)"/><g fill="#0d0b09"><rect x="470" y="80" width="12" height="110" rx="5"/><rect x="505" y="70" width="10" height="140" rx="4"/><path d="M545 80h30v20h-9v90h-12v-90h-9z"/><circle cx="640" cy="120" r="34" fill="none" stroke="#0d0b09" stroke-width="10"/><rect x="700" y="76" width="16" height="120" rx="6"/><rect x="740" y="90" width="44" height="14" rx="4"/><rect x="756" y="104" width="12" height="90" rx="4"/></g>${G1(170,300,1.25,-6)}${G1(330,290,1.1,4)}${G1(990,300,1.3,-3)}${G1(1120,280,1,7)}<rect width="1200" height="500" fill="url(#l)"/><rect y="400" width="1200" height="100" fill="#0d0b09"/><rect y="398" width="1200" height="6" fill="#A8D5C2" fill-opacity=".35"/><g fill="#24201c"><rect x="120" y="372" width="160" height="28" rx="4"/><rect x="640" y="380" width="90" height="20" rx="3"/><rect x="760" y="368" width="40" height="32" rx="3"/></g></svg>`;
+const LOGO='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="tgwT" d="M30 100a70 70 0 0 1 140 0"/><path id="tgwB" d="M22 100a78 78 0 0 0 156 0"/></defs><circle cx="100" cy="100" r="96" fill="#16130F"/><circle cx="100" cy="100" r="88" fill="none" stroke="#F4F4F2" stroke-width="2"/><circle cx="100" cy="100" r="60" fill="none" stroke="#E4572E" stroke-width="3"/><text font-family="Big Shoulders Display,sans-serif" font-weight="800" font-size="17" letter-spacing="3.2" fill="#F4F4F2"><textPath href="#tgwT" startOffset="50%" text-anchor="middle">TRUSS GUITAR WORKS</textPath></text><text font-family="Inter,sans-serif" font-weight="700" font-size="10" letter-spacing="3" fill="#A8D5C2"><textPath href="#tgwB" startOffset="50%" text-anchor="middle" dominant-baseline="hanging">SETUPS · REPAIRS</textPath></text><circle cx="28" cy="100" r="3" fill="#E4572E"/><circle cx="172" cy="100" r="3" fill="#E4572E"/><g stroke="#F4F4F2" stroke-opacity=".22" stroke-width="1.3"><path d="M75 46v108M85 42v116M95 40v120M105 40v120M115 42v116M125 46v108"/></g><text x="100" y="122" text-anchor="middle" font-family="Big Shoulders Display,sans-serif" font-weight="900" font-size="62" letter-spacing="-1" fill="#F4F4F2">TGW</text></svg>';
+const WS_URL='data:image/svg+xml,'+encodeURIComponent(WS_SVG);
+const bgLayer=id=>'<div class="bgx" style="background-image:'+(id&&/^[\w-]+$/.test(id)?'url('+BLOB+id+'),':'')+'url(\''+WS_URL+'\')"></div><div class="bgo"></div>';
+const INS={gtr:'<svg viewBox="0 0 40 40" fill="currentColor"><g transform="rotate(35 20 20)"><path d="M17.6 1.2h4.8l.6 6.2h-6z"/><circle cx="16.4" cy="2.6" r="1"/><circle cx="16.4" cy="5" r="1"/><circle cx="23.6" cy="2.6" r="1"/><circle cx="23.6" cy="5" r="1"/><rect x="18.7" y="7" width="2.6" height="15"/><path d="M20 22c-2 0-3.2-2.6-5.6-2.6-2 0-2.8 1.6-2 3.3.8 1.6 1.6 2.4.6 4.1-1.6 2.6-1.8 4.6-.2 6.6 1.6 2 4.2 2.4 7.2 2.4s5.6-.4 7.2-2.4c1.6-2-1.2-4-.2-6.6-1-1.7-.2-2.5.6-4.1.8-1.7 0-3.3-2-3.3-2.4 0-3.6 2.6-5.6 2.6z"/><g fill="var(--bg,#fff)" opacity=".55"><rect x="16.6" y="25" width="6.8" height="1.4" rx=".7"/><rect x="16.6" y="29" width="6.8" height="1.4" rx=".7"/><rect x="17.4" y="33" width="5.2" height="1" rx=".5"/></g></g></svg>',bass:'<svg viewBox="0 0 40 40" fill="currentColor"><g transform="rotate(35 20 20)"><path d="M17.8 -1h4.4l.8 5.6h-6z"/><circle cx="16.3" cy="0.6" r="1.2"/><circle cx="16.3" cy="3.4" r="1.2"/><circle cx="23.7" cy="0.6" r="1.2"/><circle cx="23.7" cy="3.4" r="1.2"/><rect x="18.8" y="4" width="2.4" height="19"/><path d="M20 23c-1.6 0-3-2.8-5.4-2.8-2.2 0-2.6 2-1.6 3.6 1 1.6 1.2 2.6.2 4.2-1.4 2.4-1.6 4.4 0 6.2 1.6 1.8 4 2.2 6.8 2.2s5.2-.4 6.8-2.2c1.6-1.8 1.4-3.8 0-6.2-1-1.6-.8-2.6.2-4.2 1-1.6.6-3.6-1.6-3.6-2.4 0-3.8 2.8-5.4 2.8z"/><g fill="var(--bg,#fff)" opacity=".55"><rect x="16.4" y="27" width="7.2" height="1.8" rx=".9"/><rect x="16.4" y="31" width="7.2" height="1.8" rx=".9"/></g></g></svg>',ac:'<svg viewBox="0 0 40 40" fill="currentColor"><g transform="rotate(35 20 20)"><path d="M17.2 0h5.6l-.4 6h-4.8z"/><circle cx="16" cy="1.6" r="1"/><circle cx="16" cy="4.2" r="1"/><circle cx="24" cy="1.6" r="1"/><circle cx="24" cy="4.2" r="1"/><rect x="18.6" y="6" width="2.8" height="11"/><path fill-rule="evenodd" d="M20 15.5c-4 0-6.4 2-6.4 5 0 1.8 1.1 2.7 1.1 3.8 0 1.4-3 2.8-3 6.6 0 4.3 3.8 7.1 8.3 7.1s8.3-2.8 8.3-7.1c0-3.8-3-5.2-3-6.6 0-1.1 1.1-2 1.1-3.8 0-3-2.4-5-6.4-5zm0 8.2a2.8 2.8 0 1 1 0 5.6 2.8 2.8 0 0 1 0-5.6z"/></g></svg>'};INS.oth=INS.gtr;
+
+/* ---------- utilidades ---------- */
+let S={settings:{},jobs:[],parts:[]},mode='loading',db=null,assets=null,downloads=null,sample=null,tab=lsGet('lt.tab','jobs'),seg=0,q='';
+const cur=()=>S.settings.currency||'USD';
+const money=n=>{try{return new Intl.NumberFormat(lang==='en'?'en-US':'pt-BR',{style:'currency',currency:cur()}).format(+n||0)}catch(e){return (+n||0).toFixed(2)}};
+const fdate=s=>{const d=pd(s);return d?d.toLocaleDateString(lang==='en'?'en-US':'pt-BR',{day:'2-digit',month:'short'}):''};
+const fts=n=>n?new Date(n).toLocaleString(lang==='en'?'en-US':'pt-BR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+const toast=m=>{const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)};
+const copy=async s=>{try{await navigator.clipboard.writeText(s);toast(t('copied'))}catch(e){dialog('<h3>'+esc(t('copyLink'))+'</h3><textarea readonly style="margin-top:10px" onclick="this.select()">'+esc(s)+'</textarea>',[[t('cancel')]])}};
+function dialog(html,btns){$('#dlgc').innerHTML=html+'<div class="row" style="margin-top:14px;justify-content:flex-end">'+btns.map((b,i)=>'<button class="btn '+(b[2]||'')+'" data-i="'+i+'">'+esc(b[0])+'</button>').join('')+'</div>';$('#dlg').classList.add('on');$('#dlgc').querySelectorAll('[data-i]').forEach(x=>x.onclick=()=>{$('#dlg').classList.remove('on');const f=btns[+x.dataset.i][1];f&&f()})}
+const enc=o=>{const b=new TextEncoder().encode(JSON.stringify(o));let s='';for(let i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s).replace(/=+$/,'').replace(/\+/g,'-p').replace(/\//g,'-s')};
+const dec=s=>{try{let x=s.replace(/-p/g,'+').replace(/-s/g,'/');while(x.length%4)x+='=';const bin=atob(x);const b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return JSON.parse(new TextDecoder().decode(b))}catch(e){return null}};
+const waUrl=(ph,msg)=>'https://wa.me/'+digits(ph)+'?text='+encodeURIComponent(msg);
+const imUrl=(ph,msg)=>'sms:'+String(ph||'').replace(/[^\d+@.\w]/g,'')+'&body='+encodeURIComponent(msg);
+const base=()=>location.origin+location.pathname;
+const shopInfo=()=>{const x=S.settings;return {h:x.shop||'',w:x.wa||'',im:x.im||'',ig:x.ig||'',c:x.city||'',z:x.zelle||'',vm:x.venmo||'',ca:x.cashapp||'',cd:x.cardLink||'',px:x.pix||'',rv:x.review||'',tm:x.terms||'',dd:+x.pickupDays||30}};
+const partsOf=id=>S.parts.filter(p=>p.jobId===id);
+const pcost=p=>(+p.cost||0)*(+p.qty||1);
+const jobCost=id=>partsOf(id).reduce((a,p)=>a+pcost(p),0);
+const first=n=>String(n||'').trim().split(/\s+/)[0]||'';
+
+function clientPayload(j){const sp={b:{},a:{}};SP.forEach(([k])=>{if(j.specs?.b?.[k])sp.b[k]=j.specs.b[k];if(j.specs?.a?.[k])sp.a[k]=j.specs.a[k]});
+ return Object.assign(shopInfo(),{v:1,n:first(j.client),i:j.instrument||'',s:j.stage||0,sv:j.services||[],o:j.other||'',a:j.attention||'',m:j.noteClient||'',d:j.dateIn||'',e:j.eta||'',p:((j.stage===2||j.stage>=6)&&j.price)?+j.price:0,pd:!!j.paid,ot:j.outAt||'',cu:cur(),k:j.code,bg:S.settings.bg||'',ph:(j.photos?.a||[])[0]||'',l:j.lang||'pt',u:Date.now(),lo:(j.log||[]).map(x=>[x.s,x.t]),sp})}
+function clientLink(j){if(!j.scode){toast(lang==='en'?'Save the job first':'Salve o trabalho primeiro');return ''}return base()+'?s='+j.scode}
+function statusMsg(j){const l=j.lang||'pt',lk=clientLink(j);if(!lk)return '';const n=first(j.client),s=stName(j.stage,l);
+ return l==='en'?`Hi ${n}! Update on your ${j.instrument||'instrument'}: *${s}*.\n${stDesc(j.stage,l)}${j.stage===2&&j.price?'\nQuote: '+money(j.price):''}${j.stage>=6&&j.price?'\nTotal: '+money(j.price)+(j.paid?' (paid, thank you!)':' · invoice and payment options at the link'):''}\nFollow it here: ${lk}\n— ${S.settings.shop||''}`
+ :`Olá, ${n}! Atualização do seu ${j.instrument||'instrumento'}: *${s}*.\n${stDesc(j.stage,l)}${j.stage===2&&j.price?'\nOrçamento: '+money(j.price):''}${j.stage>=6&&j.price?'\nTotal: '+money(j.price)+(j.paid?' (pago, obrigado!)':' · recibo e formas de pagamento no link'):''}\nAcompanhe aqui: ${lk}\n— ${S.settings.shop||''}`}
+function remindMsg(j){const l=j.lang||'pt',n=first(j.client);return l==='en'?`Hi ${n}! It has been a while since the setup on your ${j.instrument||'instrument'}. Weather changes move the neck, so a quick check-up keeps it playing like day one. Want to book a time? — ${S.settings.shop||''}`:`Olá, ${n}! Já faz um tempo da regulagem do seu ${j.instrument||'instrumento'}. Mudança de clima mexe no braço, e uma revisão rápida deixa ele tocando como no primeiro dia. Vamos agendar? — ${S.settings.shop||''}`}
+
+function reviewMsg(j){const l=j.lang||'pt',n=first(j.client),r=S.settings.review||'';return l==='en'?`Hi ${n}! Thanks for trusting me with your ${j.instrument||'instrument'}. If you are happy with how it plays, a quick Google review helps a small shop a lot: ${r}\n— ${S.settings.shop||''}`:`Olá, ${n}! Obrigado pela confiança com seu ${j.instrument||'instrumento'}. Se ficou satisfeito, uma avaliação rápida no Google ajuda muito: ${r}\n— ${S.settings.shop||''}`}
+function fretbar(s,big){const n=ST.length,w=((s+1)/n*100);let h='<div class="fb'+(big?' big':'')+'" role="img" aria-label="'+esc(stName(s))+' ('+(s+1)+'/'+n+')"><div class="fill" style="width:'+w+'%"></div>';
+ for(let i=1;i<n;i++)h+='<div class="fr" style="left:'+(i/n*100)+'%"></div>';
+ [2,4,6].forEach(i=>{if(i<n)h+='<div class="dot" style="left:'+((i+.5)/n*100)+'%"></div>'});
+ if(big)h+='<div class="dot cur" style="left:'+((s+.5)/n*100)+'%"></div>';return h+'</div>'}
+
+/* ---------- armazenamento ---------- */
+const LKEY='lt.data.v1';
+const genCode=()=>{const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c='';const r=crypto.getRandomValues(new Uint8Array(5));r.forEach(x=>c+=a[x%a.length]);return c};
+function persistLocal(){if(mode==='local')lsSet(LKEY,S)}
+async function saveDoc(col,obj){if(col==='jobs'&&!obj.scode)obj.scode=genCode();if(mode==='db'){await db.doc(col+'/'+obj.id).set(JSON.parse(JSON.stringify(obj)))}else{const arr=S[col];const i=arr.findIndex(x=>x.id===obj.id);i<0?arr.push(obj):arr[i]=obj;persistLocal();render()}}
+async function delDoc(col,id){if(mode==='db'){await db.doc(col+'/'+id).delete()}else{S[col]=S[col].filter(x=>x.id!==id);persistLocal();render()}}
+async function saveSettings(o){S.settings=o;if(mode==='db'){await db.doc('settings/main').set(JSON.parse(JSON.stringify(o)))}else{persistLocal();render()}}
+function guard(p){return p.catch(e=>{console.error(e);toast((lang==='en'?'Could not save: ':'Não salvou: ')+(e&&e.message||e))})}
+
+/* ---------- painel do luthier ---------- */
+function setLang(l){lang=l;lsSet('lt.lang',l);document.documentElement.lang=l==='en'?'en':'pt-BR';route()}
+function langBtns(){return '<div class="lg"><button data-lang="pt" class="'+(lang==='pt'?'on':'')+'">PT</button><button data-lang="en" class="'+(lang==='en'?'on':'')+'">EN</button></div>'}
+function render(){if(mode!=='db'&&mode!=='local')return;if(location.hash.length>1)return;
+ const s=S.settings;let h='<header class="top">'+bgLayer(s.bg)+'<div class="wrap"><span class="logo">'+LOGO+'</span><div class="grow"><div class="dc">'+esc(s.shop||'Truss Guitar Works')+'</div><small>'+esc(s.tagline||'Trust the Truss.')+'</small></div>'+langBtns()+'</div></header><main><div class="wrap">';
+ 
+ if(!s.shop&&tab!=='settings')h+='<p class="note">'+esc(t('firstRun'))+'</p>';
+ h+=tab==='parts'?vParts():tab==='banner'?vBanner():tab==='settings'?vSettings():vJobs();
+ h+='</div></main><nav class="tabs"><div class="wrap">'+['jobs','parts','banner','settings'].map(k=>'<button data-tab="'+k+'" class="'+(tab===k?'on':'')+'">'+I[k]+esc(t(k))+'</button>').join('')+'</div></nav>';
+ $('#app').innerHTML=h;bindOwner()}
+
+function stats(){const now=new Date(),ym=now.getFullYear()+'-'+pad(now.getMonth()+1);
+ const bench=S.jobs.filter(j=>j.stage<6).length;const recv=S.jobs.filter(j=>!j.paid&&+j.price).reduce((a,j)=>a+(+j.price),0);
+ const dm=S.jobs.filter(j=>j.stage===7&&(j.outAt||'').startsWith(ym));const prof=dm.reduce((a,j)=>a+(+j.price||0)-jobCost(j.id),0);
+ return '<div class="stats"><div class="stat"><b>'+bench+'</b><span>'+esc(t('onBench'))+'</span></div><div class="stat"><b class="money">'+esc(money(recv))+'</b><span>'+esc(t('toReceive'))+'</span></div><div class="stat"><b class="money">'+esc(money(prof))+'</b><span>'+esc(t('monthProfit'))+'</span></div></div>'}
+function todayBox(){const td=today(),now=Date.now(),it=[];const rq=REQ.map(r=>'<button data-req="'+esc(r.id)+'"><i class="g"></i><span class="grow"><b>'+esc((lang==='en'?'New request: ':'Novo pedido: ')+(r.data.n||''))+'</b><br><span class="meta">'+esc([r.data.i,(r.data.sv||[]).map(k=>svName(k)).join(', ')].filter(Boolean).join(' · '))+'</span></span></button>').join('');const since=j=>{const l=(j.log||[]).filter(x=>x.s===j.stage).pop();return l?(now-l.t)/864e5:0};
+ S.jobs.forEach(j=>{const c=(j.client||'')+' · '+(j.instrument||'');
+  if(j.stage<6&&j.eta&&j.eta<td)it.push(['r',j,(lang==='en'?'Late since ':'Atrasado desde ')+fdate(j.eta),c]);
+  else if(j.stage===2&&since(j)>=2)it.push(['',j,lang==='en'?'Quote waiting '+Math.floor(since(j))+' days':'Orçamento parado há '+Math.floor(since(j))+' dias',c]);
+  else if(j.stage===6&&since(j)>=3)it.push(['',j,lang==='en'?'Ready, not picked up':'Pronto e ainda não retirado',c]);
+  else if(j.stage===7&&j.next&&j.next<=td)it.push(['g',j,t('due'),c])});
+ if(!it.length&&!rq)return '';return '<div class="alert"><h3>'+esc(lang==='en'?'Needs you today':'Precisa de você hoje')+'</h3>'+rq+it.slice(0,6).map(([k,j,a,c])=>'<button data-job="'+esc(j.id)+'"><i class="'+k+'"></i><span class="grow"><b>'+esc(a)+'</b><br><span class="meta">'+esc(j.code+' · '+c)+'</span></span></button>').join('')+'</div>'}
+function notify(j){const m=statusMsg(j);if(!m)return;dialog('<h3>'+esc(lang==='en'?'Tell the client?':'Avisar o cliente?')+'</h3><p class="hint">'+esc(stName(j.stage))+'</p><div class="row" style="margin-top:12px">'+(j.phone?'<a class="btn wa" target="_blank" rel="noopener" href="'+esc(waUrl(j.phone,m))+'">'+I.wa+'WhatsApp</a><a class="btn im" href="'+esc(imUrl(j.phone,m))+'">'+I.im+'iMessage</a>':'<p class="hint">'+esc(lang==='en'?'No phone on this job: copy the text and send it yourself.':'Sem telefone neste trabalho: copie o texto e envie.')+'</p>')+'</div>',[[lang==='en'?'Not now':'Agora não'],[lang==='en'?'Copy text':'Copiar texto',()=>copy(m)]])}
+function vJobs(){const counts=[0,0,0];S.jobs.forEach(j=>counts[GROUP(j.stage||0)]++);
+ const ql=q.toLowerCase();let list=S.jobs.filter(j=>GROUP(j.stage||0)===seg&&(!ql||[j.client,j.instrument,j.code].join(' ').toLowerCase().includes(ql)));
+ list.sort((a,b)=>seg===2?(b.updated||0)-(a.updated||0):(a.eta||'9999').localeCompare(b.eta||'9999'));
+ const hr=new Date().getHours(),nm=first(S.settings.owner);const gr=(lang==='en'?(hr<12?'Good morning':hr<18?'Good afternoon':'Good evening'):(hr<12?'Bom dia':hr<18?'Boa tarde':'Boa noite'))+(nm?', '+nm:'');
+ let h='<div class="greet"><h1>'+esc(gr)+'</h1><p>'+esc(new Date().toLocaleDateString(lang==='en'?'en-US':'pt-BR',{weekday:'long',day:'numeric',month:'long'}))+'</p></div>'+stats()+todayBox()+'<div class="row"><button class="btn pri" id="new">+ '+esc(t('newJob'))+'</button><button class="btn" id="imp">'+esc(t('importReq'))+'</button><button class="btn" id="rql">'+I.link+esc(t('reqLink'))+'</button></div>';
+ h+='<div class="seg">'+['todo','doing','done'].map((k,i)=>'<button data-seg="'+i+'" class="'+(seg===i?'on':'')+'">'+esc(t(k))+' '+counts[i]+'</button>').join('')+'</div>';
+ h+='<input id="q" type="search" placeholder="'+esc(t('search'))+'" value="'+esc(q)+'" style="margin-bottom:12px">';
+ if(!list.length)h+='<div class="empty">'+I.gtr+'<p><b>'+esc(t('noJobs'))+'</b><br>'+esc(t('noJobsHint'))+'</p></div>';
+ const td=today();
+ h+='<div class="list">'+list.map(j=>{const late=j.eta&&j.eta<td&&j.stage<6;const due=j.stage===7&&j.next&&j.next<=td;
+  return '<div class="card"><button class="job" data-job="'+esc(j.id)+'" style="background:none;border:0;padding:0"><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><span class="ico">'+(INS[j.type]||INS.gtr)+'</span><div class="grow"><div class="hd"><span class="nm grow">'+esc(j.client||'—')+'</span><span class="code">'+esc(j.code)+'</span></div><div class="meta">'+esc(j.instrument||'')+(j.services?.length?' · '+esc(j.services.map(k=>svName(k)).join(', ')):'')+'</div></div></div>'+fretbar(j.stage||0)+'<div class="row" style="justify-content:space-between"><span class="pill s'+GROUP(j.stage||0)+'">'+esc(stName(j.stage||0))+'</span><span class="meta">'+(j.eta?'<span class="'+(late?'late':'')+'">'+esc(fdate(j.eta))+(late?' · '+esc(t('late')):'')+'</span> · ':'')+(+j.price?'<span class="money">'+esc(money(j.price))+'</span>'+(j.paid?' · '+esc(t('paid')):''):'')+'</span></div></button>'+
+  (j.stage<7?'<div class="qa"><button class="btn sm" data-qadv="'+esc(j.id)+'">'+esc((lang==='en'?'Move to: ':'Avançar: ')+stName(j.stage+1))+'</button>'+(j.phone?'<button class="btn sm wa" data-qwa="'+esc(j.id)+'" aria-label="'+esc(t('sendWa'))+'">'+I.wa+'</button>':'')+'</div>':'')+
+  (due?'<div class="row" style="margin-top:10px"><span class="meta grow">'+esc(t('due'))+' '+esc(fdate(j.next))+'</span><a class="btn wa sm" target="_blank" rel="noopener" href="'+esc(waUrl(j.phone,remindMsg(j)))+'">'+I.wa+esc(t('remind'))+'</a></div>':'')+(j.stage===7&&j.phone&&S.settings.review&&!due?'<div class="qa"><a class="btn sm wa" style="flex:1 1 auto;padding:0 12px" target="_blank" rel="noopener" href="'+esc(waUrl(j.phone,reviewMsg(j)))+'">'+I.wa+esc(t('askRev'))+'</a></div>':'')+'</div>'}).join('')+'</div>';
+ return h}
+function vParts(){const now=new Date(),ym=now.getFullYear()+'-'+pad(now.getMonth()+1);const mon=S.parts.filter(p=>(p.date||'').startsWith(ym)).reduce((a,p)=>a+pcost(p),0),all=S.parts.reduce((a,p)=>a+pcost(p),0),stock=S.parts.filter(p=>!p.jobId).length;
+ const jobOpts='<option value="">'+esc(t('stock'))+'</option>'+S.jobs.filter(j=>j.stage<7).map(j=>'<option value="'+esc(j.id)+'">'+esc(j.code+' · '+(j.client||'')+' · '+(j.instrument||''))+'</option>').join('');
+ let h='<div class="stats"><div class="stat"><b class="money">'+esc(money(mon))+'</b><span>'+esc(t('spentMonth'))+'</span></div><div class="stat"><b class="money">'+esc(money(all))+'</b><span>'+esc(t('spentAll'))+'</span></div><div class="stat"><b>'+stock+'</b><span>'+esc(t('inStock'))+'</span></div></div>';
+ h+='<form class="sec" id="pf"><h3>'+esc(t('addPart'))+'</h3><label for="pn">'+esc(t('partName'))+'</label><input id="pn" required placeholder="'+(lang==='en'?'e.g. D’Addario 10-46 strings':'ex.: Cordas D’Addario 10-46')+'"><div class="g2"><div><label for="pc">'+esc(t('cost'))+'</label><input id="pc" type="number" inputmode="decimal" step="0.01" min="0" required></div><div><label for="pq">'+esc(t('qty'))+'</label><input id="pq" type="number" inputmode="numeric" min="1" value="1"></div><div><label for="ps">'+esc(t('supplier'))+'</label><input id="ps"></div><div><label for="pk">'+esc(t('category'))+'</label><select id="pk">'+PCAT.map(c=>'<option value="'+c[0]+'">'+esc(L(c))+'</option>').join('')+'</select></div><div><label for="pdt">'+esc(t('date'))+'</label><input id="pdt" type="date" value="'+today()+'"></div><div><label for="pj">'+esc(t('linkJob'))+'</label><select id="pj">'+jobOpts+'</select></div></div><button class="btn pri full" style="margin-top:14px">'+esc(t('add'))+'</button></form>';
+ if(!S.parts.length)h+='<div class="empty">'+esc(t('noParts'))+'</div>';
+ h+=[...S.parts].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(p=>{const j=S.jobs.find(x=>x.id===p.jobId);const c=PCAT.find(x=>x[0]===p.cat);
+  return '<div class="card"><div class="row"><b class="grow">'+esc(p.name)+'</b><b class="money">'+esc(money(pcost(p)))+'</b></div><div class="meta">'+esc([fdate(p.date),c?L(c):'',p.supplier,(+p.qty>1?p.qty+'× '+money(p.cost):'')].filter(Boolean).join(' · '))+'</div><div class="row" style="margin-top:8px"><span class="pill '+(j?'s1':'')+' grow" style="flex:0 1 auto">'+esc(j?t('linked')+': '+j.code+' · '+(j.client||''):t('stock'))+'</span><span class="grow"></span><button class="btn sm dan" data-pdel="'+esc(p.id)+'">'+esc(t('del'))+'</button></div></div>'}).join('');
+ return h}
+function vSettings(){const s=S.settings;const f=(id,lab,type,extra)=>'<label for="s_'+id+'">'+esc(lab)+'</label><input id="s_'+id+'" type="'+(type||'text')+'" value="'+esc(s[id]||'')+'" '+(extra||'')+'>';
+ return '<div class="formw"><form class="sec" id="sf"><h3>'+esc(t('settings'))+'</h3>'+f('shop',t('shop'))+f('tagline',t('tagline'),'text','placeholder="'+'Trust the Truss.'+'"')+f('owner',t('owner'))+f('wa',t('wa'),'tel','inputmode="tel"')+f('im',t('im'))+f('ig',t('ig'))+f('city',t('city'))+'<h3 style="margin-top:22px">'+esc(t('payTitle'))+'</h3>'+f('zelle',t('zelle'))+f('venmo',t('venmo'))+f('cashapp',t('cashapp'))+f('cardLink',t('cardLink'),'url')+f('pix',t('pix'))+f('review',t('review'),'url')+'<p class="hint">'+esc(t('reviewHint'))+'</p><h3 style="margin-top:22px">'+esc(t('termsT'))+'</h3>'+f('pickupDays',t('pickupDays'),'number','min="1" inputmode="numeric" placeholder="30"')+'<label for="s_terms">'+esc(t('termsT'))+'</label><textarea id="s_terms" placeholder="'+esc(termsTxt('',s.pickupDays,lang))+'">'+esc(s.terms||'')+'</textarea><p class="hint">'+esc(t('termsHint'))+'</p><h3 style="margin-top:22px">'+esc(lang==='en'?'Brand and link':'Marca e link')+'</h3>'+
+ '<label for="s_currency">'+esc(t('currency'))+'</label><select id="s_currency">'+['USD','BRL','EUR','GBP','CAD','AUD'].map(c=>'<option'+(cur()===c?' selected':'')+'>'+c+'</option>').join('')+'</select>'+
+ '<label>'+esc(lang==='en'?'Workshop photo (blurred background)':'Foto da sua oficina (fundo desfocado)')+'</label><div class="bgprev" style="background-image:'+(s.bg?'url('+BLOB+esc(s.bg)+'),':'')+'url(\''+WS_URL+'\')"></div><div class="row" style="margin-top:8px">'+(assets?'<label class="btn sm" style="margin:0">'+esc(lang==='en'?'Choose photo':'Escolher foto')+'<input type="file" accept="image/*" id="s_bgf" style="display:none"></label>':'')+(s.bg?'<button type="button" class="btn sm" id="s_bgx">'+esc(lang==='en'?'Use illustration':'Usar ilustração')+'</button>':'')+'</div><p class="hint">'+esc(lang==='en'?'Shows blurred behind your header, the client page and the banner. A wide photo of your bench works best.':'Aparece desfocada no topo do app, na página do cliente e no banner. Uma foto larga da sua bancada fica melhor.')+'</p>'+
+ '<input id="s_link" type="hidden" value=""><p class="hint">'+esc((lang==='en'?'Client links: ':'Links dos clientes: ')+base()+'?s=…')+'</p><button type="button" class="btn sm" id="s_out" style="margin-top:8px">'+esc(lang==='en'?'Sign out':'Sair da conta')+'</button><button class="btn pri full" style="margin-top:14px">'+esc(t('save'))+'</button></form>'+
+ '<div class="sec"><h3>'+esc(t('backup'))+'</h3><div class="row" style="margin-top:10px"><button class="btn" id="bk1">'+esc(t('copyJson'))+'</button>'+(downloads?'<button class="btn" id="bk2">'+esc(t('dlJson'))+'</button>':'')+'<button class="btn" id="bk3">'+esc(t('restore'))+'</button></div></div></div>'}
+
+let bn={job:'',fmt:'feed',bl:'both',head:'',sub:'',B:null,A:null,cap:''};
+function vBanner(){const js=S.jobs.filter(j=>(j.photos?.b?.length||0)+(j.photos?.a?.length||0));
+ return '<div class="sec"><h3>'+esc(t('banner'))+'</h3><label for="bj">'+esc(t('fromJob'))+'</label><select id="bj"><option value="">'+esc(t('none'))+'</option>'+js.map(j=>'<option value="'+esc(j.id)+'"'+(bn.job===j.id?' selected':'')+'>'+esc(j.code+' · '+(j.client||'')+' · '+(j.instrument||''))+'</option>').join('')+'</select>'+
+ '<div class="g2"><div><label for="bfB">'+esc(t('chooseB'))+'</label><input id="bfB" type="file" accept="image/*"></div><div><label for="bfA">'+esc(t('chooseA'))+'</label><input id="bfA" type="file" accept="image/*"></div>'+
+ '<div><label for="bfm">'+esc(t('format'))+'</label><select id="bfm"><option value="feed"'+(bn.fmt==='feed'?' selected':'')+'>'+esc(t('feed'))+'</option><option value="story"'+(bn.fmt==='story'?' selected':'')+'>'+esc(t('story'))+'</option></select></div><div><label for="bbl">'+esc(t('bLang'))+'</label><select id="bbl">'+[['pt','Português'],['en','English'],['both',t('both')]].map(o=>'<option value="'+o[0]+'"'+(bn.bl===o[0]?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select></div></div>'+
+ '<label for="bh">'+esc(t('headline'))+'</label><input id="bh" value="'+esc(bn.head)+'" placeholder="'+(lang==='en'?'Full setup':'Regulagem completa')+'"><label for="bs">'+esc(t('sub'))+'</label><input id="bs" value="'+esc(bn.sub)+'"></div>'+
+ '<canvas class="pv" id="bc" width="1080" height="1350"></canvas><p class="hint" id="bhint"></p><div class="row" style="margin:12px 0">'+(downloads?'<button class="btn br" id="bdl">'+esc(t('dlPng'))+'</button>':'')+'</div><img id="bimg" alt="" style="width:100%;border-radius:12px;display:none">'+
+ '<div class="sec"><h3>'+esc(t('caption'))+'</h3><textarea id="bcap" style="margin-top:10px;min-height:150px">'+esc(bn.cap)+'</textarea><div class="row" style="margin-top:10px"><button class="btn" id="bcc">'+esc(t('copied').replace(/.*/,lang==='en'?'Copy caption':'Copiar legenda'))+'</button>'+(sample?'<button class="btn br" id="bai">'+esc(t('genCaption'))+'</button>':'')+'</div></div>'}
+
+function bindOwner(){document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;lsSet('lt.tab',tab);render();scrollTo(0,0)});
+ document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>setLang(b.dataset.lang));
+ document.querySelectorAll('[data-seg]').forEach(b=>b.onclick=()=>{seg=+b.dataset.seg;render()});
+ document.querySelectorAll('[data-job]').forEach(b=>b.onclick=()=>openJob(S.jobs.find(j=>j.id===b.dataset.job)));
+ document.querySelectorAll('[data-qadv]').forEach(b=>b.onclick=async()=>{const j0=S.jobs.find(j=>j.id===b.dataset.qadv);if(!j0)return;const j=JSON.parse(JSON.stringify(j0));stageTo(j,Math.min(7,(j.stage||0)+1));j.updated=Date.now();b.disabled=true;await guard(saveDoc('jobs',j));toast(stName(j.stage));notify(j)});
+ document.querySelectorAll('[data-req]').forEach(b=>b.onclick=()=>{const r=REQ.find(x=>x.id===b.dataset.req);if(!r)return;const d=r.data,j=blank();Object.assign(j,{client:d.n||'',phone:d.w||'',lang:d.l||'pt',instrument:d.i||'',type:d.ty||'gtr',services:(d.sv||[]).filter(k=>SV.some(x=>x[0]===k)),request:d.r||'',attention:d.a||''});J_REQ=r.id;openJob(j,true)});
+ document.querySelectorAll('[data-qwa]').forEach(b=>b.onclick=()=>{const j=S.jobs.find(x=>x.id===b.dataset.qwa);if(j)notify(j)});
+ const qi=$('#q');if(qi)qi.oninput=()=>{q=qi.value;const p=qi.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(p,p)};
+ const nb=$('#new');if(nb)nb.onclick=()=>openJob(null);
+ const ib=$('#imp');if(ib)ib.onclick=importReq;
+ const rq=$('#rql');if(rq)rq.onclick=()=>copy(base()+'?pedido');
+ const pf=$('#pf');if(pf)pf.onsubmit=e=>{e.preventDefault();guard(saveDoc('parts',{id:uid(),name:$('#pn').value.trim(),cost:+$('#pc').value||0,qty:+$('#pq').value||1,supplier:$('#ps').value.trim(),cat:$('#pk').value,date:$('#pdt').value||today(),jobId:$('#pj').value})).then(()=>toast(t('saved')))};
+ document.querySelectorAll('[data-pdel]').forEach(b=>b.onclick=()=>dialog('<p>'+esc(lang==='en'?'Delete this part?':'Excluir esta peça?')+'</p>',[[t('cancel')],[t('del'),()=>guard(delDoc('parts',b.dataset.pdel)),'dan']]));
+ const sf=$('#sf');if(sf)sf.onsubmit=e=>{e.preventDefault();const o=Object.assign({},S.settings);['shop','tagline','owner','wa','im','ig','city','link','currency','zelle','venmo','cashapp','cardLink','pix','review','pickupDays','terms'].forEach(k=>o[k]=$('#s_'+k).value.trim());guard(saveSettings(o)).then(()=>toast(t('saved')))};
+ const bgf=$('#s_bgf');if(bgf)bgf.onchange=async()=>{const f=bgf.files[0];if(!f)return;toast(lang==='en'?'Uploading…':'Enviando…');try{const b=await shrink(f,1400);const r=await assets.upload(b);await guard(saveSettings(Object.assign({},S.settings,{bg:r.id})));toast(t('saved'))}catch(e){toast(String(e.message||e))}};
+ const bgx=$('#s_bgx');if(bgx)bgx.onclick=()=>guard(saveSettings(Object.assign({},S.settings,{bg:''})));
+ const so=$('#s_out');if(so)so.onclick=()=>{SB.signOut();location.reload()};
+ const bk1=$('#bk1');if(bk1)bk1.onclick=()=>copy(JSON.stringify(S));
+ const bk2=$('#bk2');if(bk2)bk2.onclick=()=>downloads.save({filename:'bancada-backup-'+today()+'.json',data:JSON.stringify(S,null,1)}).catch(()=>{});
+ const bk3=$('#bk3');if(bk3)bk3.onclick=restore;
+ if(tab==='banner')bindBanner()}
+
+function importReq(){dialog('<h3>'+esc(t('importReq'))+'</h3><label for="impt">'+esc(t('paste'))+'</label><textarea id="impt"></textarea>',[[t('cancel')],[t('importBtn'),()=>{const m=($('#impt')?.value||'').match(/LTH1:([A-Za-z0-9-]+)/);const r=m&&dec(m[1]);if(!r)return toast(t('badCode'));
+ const j=blank();Object.assign(j,{client:r.n||'',phone:r.w||'',lang:r.l||'pt',instrument:r.i||'',type:r.ty||'gtr',services:(r.sv||[]).filter(k=>SV.some(x=>x[0]===k)),request:r.r||'',attention:r.a||''});openJob(j,true)},'pri']])}
+function restore(){dialog('<h3>'+esc(t('restore'))+'</h3><p class="hint">'+esc(t('restoreHint'))+'</p><textarea id="rst"></textarea>',[[t('cancel')],[t('restore'),async()=>{let d;try{d=JSON.parse($('#rst').value)}catch(e){return toast('JSON?')}
+ try{if(d.settings)await saveSettings(d.settings);for(const j of d.jobs||[]){await saveDoc('jobs',j)}for(const p of d.parts||[]){await saveDoc('parts',p)}toast(t('restoreOk'))}catch(e){toast(String(e.message||e))}},'pri']])}
+
+/* ---------- ficha do trabalho ---------- */
+function blank(){const n=S.jobs.reduce((m,j)=>Math.max(m,parseInt(String(j.code||'').replace(/\D/g,''))||0),0)+1;return {id:uid(),code:'#'+String(n).padStart(3,'0'),client:'',phone:'',lang:'pt',instrument:'',type:'gtr',services:['setup'],other:'',request:'',attention:'',checkin:'',stage:0,price:'',paid:false,dateIn:today(),eta:addDays(today(),5),specs:{b:{},a:{}},photos:{b:[],a:[]},noteClient:'',next:'',log:[{s:0,t:Date.now()}],created:Date.now()}}
+let J=null,isNew=false,J_REQ=null,REQ=[];
+function openJob(j,fresh){isNew=!j||!!fresh;J=JSON.parse(JSON.stringify(j||blank()));J.specs=J.specs||{b:{},a:{}};J.photos=J.photos||{b:[],a:[]};drawSheet();$('#sheet').classList.add('on');$('#sheet').scrollTop=0;document.body.style.overflow='hidden'}
+function closeSheet(){$('#sheet').classList.remove('on');document.body.style.overflow='';J=null}
+function collect(){const v=id=>$('#'+id)?.value??'';Object.assign(J,{client:v('jc').trim(),phone:v('jp').trim(),lang:v('jl'),instrument:v('ji').trim(),type:v('jt'),other:v('jo').trim(),request:v('jr'),attention:v('ja'),checkin:v('jk'),price:v('jv'),paid:$('#jpd').checked,dateIn:v('jd'),eta:v('je'),noteClient:v('jn'),next:v('jx')});
+ SP.forEach(([k])=>{J.specs.b[k]=v('sb_'+k).trim();J.specs.a[k]=v('sa_'+k).trim()});const ns=+v('js');if(ns!==J.stage)setStage(ns)}
+function stageTo(o,ns){o.stage=ns;o.log=(o.log||[]).filter(x=>x.s<ns);o.log.push({s:ns,t:Date.now()});if(ns===7){o.outAt=o.outAt||today();if(!o.next)o.next=addDays(today(),180)}}
+function setStage(ns){stageTo(J,ns)}
+function drawSheet(){const j=J,cost=jobCost(j.id),pr=+j.price||0;const ph=w=>'<div class="ph">'+(j.photos[w]||[]).map((id,i)=>'<div><img src="'+BLOB+esc(id)+'" alt=""><button data-rmph="'+w+':'+i+'" aria-label="remove">×</button></div>').join('')+(assets?'<label class="add">+ '+esc(t('add'))+'<input type="file" accept="image/*" multiple data-addph="'+w+'"></label>':'<p class="hint">'+(lang==='en'?'Photos need cloud mode.':'Fotos precisam do modo nuvem.')+'</p>')+'</div>';
+ let h='<div class="bar"><div class="wrap"><button class="btn sm" id="jx_c">'+esc(t('cancel'))+'</button><b class="grow" style="text-align:center">'+esc(j.code)+'</b><button class="btn sm pri" id="jx_s">'+esc(t('save'))+'</button></div></div><div class="wrap" style="padding-bottom:calc(40px + env(safe-area-inset-bottom))">';
+ h+='<div class="sec"><h3>'+esc(stName(j.stage))+'</h3>'+fretbar(j.stage)+'<div class="row"><select id="js" style="flex:1 1 200px">'+ST.map((s,i)=>'<option value="'+i+'"'+(i===j.stage?' selected':'')+'>'+(i+1)+'. '+esc(L(s))+'</option>').join('')+'</select>'+(j.stage<7?'<button class="btn br" id="jadv">'+esc(t('advance'))+'</button>':'')+'</div>'+
+  '<div class="row" style="margin-top:10px"><button class="btn wa sm" id="jwa">'+I.wa+esc(t('sendWa'))+'</button><button class="btn im sm" id="jim">'+I.im+esc(t('sendIm'))+'</button><button class="btn sm" id="jcl">'+I.link+esc(t('copyLink'))+'</button><button class="btn sm" id="jpv">'+esc(t('preview'))+'</button></div>'+(j.phone?'':'<p class="hint">'+(lang==='en'?'Add the client’s phone to send directly.':'Adicione o telefone do cliente para enviar direto.')+'</p>')+'</div>';
+ h+='<div class="sec"><h3>'+esc(t('client'))+'</h3><div class="g2"><div><label for="jc">'+esc(t('client'))+'</label><input id="jc" value="'+esc(j.client)+'" autocomplete="off"></div><div><label for="jp">'+esc(t('phone'))+'</label><input id="jp" type="tel" inputmode="tel" value="'+esc(j.phone)+'"></div><div><label for="jl">'+esc(t('clientLang'))+'</label><select id="jl"><option value="pt"'+(j.lang!=='en'?' selected':'')+'>Português</option><option value="en"'+(j.lang==='en'?' selected':'')+'>English</option></select></div><div><label for="jt">'+esc(t('type'))+'</label><select id="jt">'+TYPES.map(x=>'<option value="'+x[0]+'"'+(j.type===x[0]?' selected':'')+'>'+esc(L(x))+'</option>').join('')+'</select></div></div><label for="ji">'+esc(t('instrument'))+'</label><input id="ji" value="'+esc(j.instrument)+'" placeholder="Fender Stratocaster 2016">'+
+  '<label for="jr">'+esc(t('request'))+'</label><textarea id="jr">'+esc(j.request)+'</textarea><label for="ja">'+esc(t('attention'))+'</label><textarea id="ja" style="min-height:60px">'+esc(j.attention)+'</textarea></div>';
+ h+='<div class="sec"><h3>'+esc(t('services'))+'</h3><div class="chips">'+SV.map(s=>'<button type="button" class="chip'+(j.services.includes(s[0])?' on':'')+'" data-sv="'+s[0]+'">'+esc(L(s))+'</button>').join('')+'</div><label for="jo">'+esc(t('other'))+'</label><input id="jo" value="'+esc(j.other)+'"></div>';
+ h+='<div class="sec"><h3>'+esc(t('checkin'))+'</h3><textarea id="jk" style="margin-top:10px" placeholder="'+(lang==='en'?'Small ding on lower horn, comes with gig bag and trem arm':'Lasquinha no corpo, veio com bag e alavanca')+'">'+esc(j.checkin)+'</textarea><p class="hint">'+esc(t('checkinHint'))+'</p><p class="terms">'+esc(termsTxt(S.settings.terms,S.settings.pickupDays,j.lang))+'</p></div>';
+ h+='<div class="sec"><h3>'+esc(t('specs'))+'</h3><table class="spec"><thead><tr><th></th><th>'+esc(t('before'))+'</th><th>'+esc(t('after'))+'</th></tr></thead><tbody>'+SP.map(s=>'<tr><td>'+esc(L(s))+(s[3]?' <span class="hint">('+s[3]+')</span>':'')+'</td><td><input id="sb_'+s[0]+'" value="'+esc(j.specs.b[s[0]]||'')+'" '+(s[3]?'inputmode="decimal"':'')+' aria-label="'+esc(t('before'))+'"></td><td><input id="sa_'+s[0]+'" value="'+esc(j.specs.a[s[0]]||'')+'" '+(s[3]?'inputmode="decimal"':'')+' aria-label="'+esc(t('after'))+'"></td></tr>').join('')+'</tbody></table><p class="hint">'+(lang==='en'?'Type in millimeters. The client page also shows inches, and the English banner uses inches.':'Digite em milímetros. A página do cliente mostra também em polegadas, e o banner em inglês usa polegadas.')+'</p></div>';
+ h+='<div class="sec"><h3>'+esc(t('photos'))+'</h3><label>'+esc(t('photosB'))+'</label>'+ph('b')+'<label>'+esc(t('photosA'))+'</label>'+ph('a')+'</div>';
+ h+='<div class="sec"><h3>'+esc(t('quote'))+'</h3><div class="g2"><div><label for="jv">'+esc(t('price'))+'</label><input id="jv" type="number" inputmode="decimal" step="0.01" min="0" value="'+esc(j.price)+'"></div><div><label for="jpd">'+esc(t('paid'))+'</label><label style="display:flex;gap:8px;align-items:center;font-weight:500;margin:0;min-height:44px"><input id="jpd" type="checkbox" style="width:24px;min-height:24px"'+(j.paid?' checked':'')+'> '+esc(t('paid'))+'</label></div><div><label for="jd">'+esc(t('dateIn'))+'</label><input id="jd" type="date" value="'+esc(j.dateIn)+'"></div><div><label for="je">'+esc(t('eta'))+'</label><input id="je" type="date" value="'+esc(j.eta)+'"></div></div>'+
+  '<label>'+esc(t('partsUsed'))+'</label>'+(partsOf(j.id).map(p=>'<div class="sum"><span>'+esc(p.name)+(+p.qty>1?' ×'+p.qty:'')+'</span><b>'+esc(money(pcost(p)))+'</b></div>').join('')||'<p class="hint">—</p>')+
+  '<div class="row" style="margin-top:8px"><input id="qpn" placeholder="'+esc(t('partName'))+'" style="flex:2 1 140px"><input id="qpc" type="number" inputmode="decimal" step="0.01" placeholder="'+esc(t('cost'))+'" style="flex:1 1 90px"><button class="btn sm" id="qpa" type="button">'+esc(t('add'))+'</button></div>'+
+  '<div class="sum" style="margin-top:10px"><span>'+esc(t('partsCost'))+'</span><b>'+esc(money(cost))+'</b></div><div class="sum"><span><b>'+esc(t('profit'))+'</b></span><b style="color:'+(pr-cost<0?'var(--red)':'var(--sea)')+'">'+esc(money(pr-cost))+'</b></div></div>';
+ h+='<div class="sec"><h3>'+esc(t('noteClient'))+'</h3><textarea id="jn" style="margin-top:10px">'+esc(j.noteClient)+'</textarea><label for="jx">'+esc(t('nextRev'))+'</label><input id="jx" type="date" value="'+esc(j.next)+'"></div>';
+ if(!isNew)h+='<button class="btn dan full" id="jdel" style="margin-top:6px">'+esc(t('del'))+'</button>';
+ h+='</div>';$('#sheet').innerHTML=h;bindSheet()}
+async function commit(){collect();J.updated=Date.now();if(J_REQ&&(J.client||J.instrument)){const rid=J_REQ;J_REQ=null;SB.delReq(rid).then(()=>{REQ=REQ.filter(x=>x.id!==rid)}).catch(()=>{})}if(!J.client&&!J.instrument){toast(lang==='en'?'Add a client or instrument':'Informe cliente ou instrumento');return false}const o=J;await guard(saveDoc('jobs',o));isNew=false;return true}
+function bindSheet(){$('#jx_c').onclick=closeSheet;$('#jx_s').onclick=async()=>{if(await commit()){toast(t('saved'));closeSheet()}};
+ const adv=$('#jadv');if(adv)adv.onclick=()=>{collect();setStage(Math.min(7,J.stage+1));drawSheet();toast(stName(J.stage))};
+ $('#js').onchange=()=>{collect();drawSheet()};
+ document.querySelectorAll('[data-sv]').forEach(b=>b.onclick=()=>{const k=b.dataset.sv;J.services=J.services.includes(k)?J.services.filter(x=>x!==k):[...J.services,k];b.classList.toggle('on')});
+ const send=async kind=>{if(!(await commit()))return;const m=statusMsg(J);if(!m)return;const u=kind==='wa'?waUrl(J.phone,m):imUrl(J.phone,m);
+  dialog('<h3>'+esc(kind==='wa'?t('sendWa'):t('sendIm'))+'</h3><p class="hint">'+esc(J.phone||'')+'</p><textarea readonly style="margin-top:8px;min-height:140px">'+esc(m)+'</textarea><p style="margin:12px 0 0"><a class="btn full '+(kind==='wa'?'wa':'im')+'" target="_blank" rel="noopener" href="'+esc(u)+'">'+(kind==='wa'?I.wa:I.im)+(lang==='en'?'Open ':'Abrir ')+(kind==='wa'?'WhatsApp':'Mensagens')+'</a></p>',[[t('cancel')],[lang==='en'?'Copy text':'Copiar texto',()=>copy(m)]])};
+ $('#jwa').onclick=()=>send('wa');$('#jim').onclick=()=>send('im');
+ $('#jcl').onclick=async()=>{if(!(await commit()))return;const l=clientLink(J);if(l)copy(l)};
+ $('#jpv').onclick=()=>{collect();const p=clientPayload(J);closeSheet();location.hash='st-'+enc(p)};
+ document.querySelectorAll('[data-rmph]').forEach(b=>b.onclick=()=>{const [w,i]=b.dataset.rmph.split(':');collect();J.photos[w].splice(+i,1);drawSheet()});
+ document.querySelectorAll('[data-addph]').forEach(inp=>inp.onchange=async()=>{const w=inp.dataset.addph;collect();toast(lang==='en'?'Uploading…':'Enviando…');
+  for(const f of inp.files){try{const b=await shrink(f,1600);const r=await assets.upload(b);J.photos[w].push(r.id)}catch(e){toast(String(e.message||e))}}drawSheet()});
+ $('#qpa').onclick=async()=>{const n=$('#qpn').value.trim(),c=+$('#qpc').value||0;if(!n)return;collect();await guard(saveDoc('parts',{id:uid(),name:n,cost:c,qty:1,supplier:'',cat:'hw',date:today(),jobId:J.id}));setTimeout(drawSheet,400)};
+ const d=$('#jdel');if(d)d.onclick=()=>dialog('<p>'+esc(t('delQ'))+'</p>',[[t('cancel')],[t('del'),async()=>{await guard(delDoc('jobs',J.id));closeSheet()},'dan']])}
+async function shrink(file,max){const bmp=await createImageBitmap(file);const r=Math.min(1,max/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*r);c.height=Math.round(bmp.height*r);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return await new Promise(res=>c.toBlob(res,'image/jpeg',.86))}
+
+/* ---------- banner ---------- */
+async function loadImg(src){if(src instanceof Blob)return createImageBitmap(src);const r=await fetch(src);return createImageBitmap(await r.blob())}
+function bindBanner(){const j=()=>S.jobs.find(x=>x.id===bn.job);
+ const upd=()=>{bn.head=$('#bh').value;bn.sub=$('#bs').value;bn.fmt=$('#bfm').value;bn.bl=$('#bbl').value;drawBanner()};
+ ['bh','bs'].forEach(id=>$('#'+id).oninput=upd);['bfm','bbl'].forEach(id=>$('#'+id).onchange=upd);
+ $('#bj').onchange=async()=>{bn.job=$('#bj').value;const x=j();bn.B=bn.A=null;if(x){bn.head='';bn.sub=x.instrument||'';$('#bs').value=bn.sub;$('#bh').value='';try{if(x.photos.b[0])bn.B=await loadImg(BLOB+x.photos.b[0]);if(x.photos.a[0])bn.A=await loadImg(BLOB+x.photos.a[0])}catch(e){toast(String(e.message||e))}bn.cap=caption(x);$('#bcap').value=bn.cap}drawBanner()};
+ $('#bfB').onchange=async e=>{if(e.target.files[0]){bn.B=await loadImg(e.target.files[0]);drawBanner()}};
+ $('#bfA').onchange=async e=>{if(e.target.files[0]){bn.A=await loadImg(e.target.files[0]);drawBanner()}};
+ $('#bcap').oninput=e=>bn.cap=e.target.value;
+ $('#bcc').onclick=()=>copy($('#bcap').value);
+ const dl=$('#bdl');if(dl)dl.onclick=()=>{$('#bc').toBlob(b=>downloads.save({filename:'banner-'+(j()?.code||'').replace('#','')+'-'+bn.fmt+'.png',data:b}).catch(e=>{if(e&&e.code!=='declined')toast(e.message||'')}),'image/png')};
+ const ai=$('#bai');if(ai)ai.onclick=async()=>{const x=j();ai.disabled=true;ai.textContent='…';try{const r=await sample(`You write Instagram captions for a guitar luthier's before-and-after posts. Shop: ${S.settings.shop||''} (${S.settings.city||''}). Instrument: ${x?.instrument||bn.sub}. Services: ${(x?.services||[]).map(k=>svName(k,'en')).join(', ')}. Measurements before→after: ${SP.map(s=>x?.specs?.b?.[s[0]]&&x?.specs?.a?.[s[0]]?s[2]+' '+x.specs.b[s[0]]+'→'+x.specs.a[s[0]]+s[3]:'').filter(Boolean).join('; ')||'n/a'}. Language: ${bn.bl==='both'?'Portuguese first, then English':bn.bl==='en'?'English':'Brazilian Portuguese'}. Write a caption that communicates craftsmanship and value (playability, precision, care), ends with a call to book via WhatsApp${S.settings.wa?' '+S.settings.wa:''}, and 6 to 10 relevant hashtags. No emojis overload (max 3). Reply with the caption only.`,{modelTier:'quick'});bn.cap=r.text.trim();$('#bcap').value=bn.cap}catch(e){if(e&&e.code==='not_granted')ai.remove();else toast(e.message||'')}if(ai.isConnected){ai.disabled=false;ai.textContent=t('genCaption')}};
+ document.fonts.load('700 80px "Big Shoulders Display"').then(()=>document.fonts.load('600 30px Inter')).catch(()=>{}).then(loadBg).finally(drawBanner)}
+function caption(x){const sv=(x.services||[]).map(k=>svName(k,'pt')).join(' + '),sve=(x.services||[]).map(k=>svName(k,'en')).join(' + ');const sh=S.settings.shop||'';
+ const pt=`Antes e depois: ${x.instrument||'guitarra'} com ${sv.toLowerCase()||'regulagem completa'}. Cada medida conferida para tocar leve, afinado e sem trastejar.\nAgende pelo WhatsApp ${S.settings.wa||''}`;
+ const en=`Before & after: ${x.instrument||'guitar'}, ${sve.toLowerCase()||'full setup'}. Every measurement checked so it plays easy, in tune and buzz-free.\nBook on WhatsApp ${S.settings.wa||''}`;
+ return (bn.bl==='en'?en:bn.bl==='pt'?pt:pt+'\n\n'+en)+'\n\n'+(sh?'— '+sh+'\n':'')+'#luthier #regulagem #guitarsetup #guitarra #setup #guitartech'}
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function coverImg(c,img,x,y,w,h){const r=Math.max(w/img.width,h/img.height),sw=w/r,sh=h/r;c.drawImage(img,(img.width-sw)/2,(img.height-sh)/2,sw,sh,x,y,w,h)}
+let bgImg=null,bgKey=null;
+function drawSeal(c,cx,cy,R){const k=R/100;c.save();c.translate(cx-100*k,cy-100*k);c.scale(k,k);
+ c.fillStyle='#16130F';c.beginPath();c.arc(100,100,96,0,7);c.fill();
+ c.lineWidth=2;c.strokeStyle='#F4F4F2';c.beginPath();c.arc(100,100,88,0,7);c.stroke();
+ c.lineWidth=3;c.strokeStyle='#E4572E';c.beginPath();c.arc(100,100,60,0,7);c.stroke();
+ c.fillStyle='#E4572E';[28,172].forEach(x=>{c.beginPath();c.arc(x,100,3,0,7);c.fill()});
+ c.strokeStyle='rgba(244,244,242,.22)';c.lineWidth=1.3;[[75,46],[85,42],[95,40],[105,40],[115,42],[125,46]].forEach(([x,y])=>{c.beginPath();c.moveTo(x,y);c.lineTo(x,200-y);c.stroke()});
+ const arc=(txt,r,top,font,col,sp)=>{c.font=font;c.fillStyle=col;c.textAlign='center';c.textBaseline='middle';const ws=[...txt].map(ch=>c.measureText(ch).width+sp);const tot=ws.reduce((a,b)=>a+b,0)-sp;let a=-tot/2;ws.forEach((w,i)=>{const ang=(a+w/2-sp/2)/r;c.save();c.translate(100,100);if(top){c.rotate(ang);c.translate(0,-r)}else{c.rotate(-ang);c.translate(0,r)}c.fillText([...txt][i],0,0);c.restore();a+=w})};
+ arc('TRUSS GUITAR WORKS',74,true,'800 17px "Big Shoulders Display",sans-serif','#F4F4F2',3.2);
+ arc('SETUPS · REPAIRS',76,false,'700 10px Inter,sans-serif','#A8D5C2',3);
+ c.textAlign='center';c.textBaseline='alphabetic';c.fillStyle='#F4F4F2';c.font='900 62px "Big Shoulders Display",sans-serif';c.fillText('TGW',100,122);c.restore();c.textAlign='left'}
+
+function loadBg(){const id=S.settings.bg||'';if(bgKey===id&&bgImg)return Promise.resolve();bgKey=id;const tryLoad=src=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=src});
+ return (id?fetch(BLOB+id).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(createImageBitmap):Promise.reject()).catch(()=>tryLoad(WS_URL)).then(im=>{bgImg=im}).catch(()=>{bgImg=null})}
+function drawBanner(){const cv=$('#bc');if(!cv)return;const W=1080,H=bn.fmt==='story'?1920:1350;cv.width=W;cv.height=H;const c=cv.getContext('2d');const x=S.jobs.find(j=>j.id===bn.job);const bl=bn.bl;
+ const tx=(pt,en)=>bl==='en'?en:bl==='pt'?pt:pt+' · '+en;
+ const g=c.createLinearGradient(0,0,W,H);g.addColorStop(0,'#24201c');g.addColorStop(.55,'#16130F');g.addColorStop(1,'#0d0b09');c.fillStyle=g;c.fillRect(0,0,W,H);
+ if(bgImg){const sm=document.createElement('canvas'),k=24;sm.width=Math.ceil(W/k);sm.height=Math.ceil(H/k);const sc=sm.getContext('2d');coverImg(sc,bgImg,0,0,sm.width,sm.height);c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(sm,0,0,W,H);c.restore();const o=c.createLinearGradient(0,0,0,H);o.addColorStop(0,'#100e0bd9');o.addColorStop(.5,'#100e0bb3');o.addColorStop(1,'#100e0bf0');c.fillStyle=o;c.fillRect(0,0,W,H)}
+ let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;c.globalAlpha=.07;c.strokeStyle='#A8D5C2';for(let i=0;i<70;i++){c.lineWidth=.6+rnd()*1.6;const y0=rnd()*H;c.beginPath();c.moveTo(-20,y0);c.bezierCurveTo(W*.3,y0+(rnd()-.5)*60,W*.7,y0+(rnd()-.5)*60,W+20,y0+(rnd()-.5)*40);c.stroke()}c.globalAlpha=1;
+ const M=64;c.textBaseline='alphabetic';
+ const LX=106;drawSeal(c,M+44,M+42,48);
+ c.fillStyle='#f4ecdf';c.font='700 58px "Big Shoulders Display",sans-serif';c.fillText((S.settings.shop||'Truss Guitar Works').toUpperCase(),M+LX,M+44);
+ c.fillStyle='#A8D5C2';c.font='500 26px Inter,sans-serif';c.fillText(S.settings.tagline||'Trust the Truss.',M+LX,M+84);
+ c.fillStyle='#E4572E';c.fillRect(M,M+108,W-2*M,3);
+ const pt=M+140,phH=bn.fmt==='story'?880:600,gap=18,pw=(W-2*M-gap)/2;
+ [[bn.B,tx('ANTES','BEFORE')],[bn.A,tx('DEPOIS','AFTER')]].forEach(([img,lab],i)=>{const px=M+i*(pw+gap);c.save();rr(c,px,pt,pw,phH,22);c.clip();if(img)coverImg(c,img,px,pt,pw,phH);else{c.fillStyle='#ffffff10';c.fillRect(px,pt,pw,phH);c.fillStyle='#f4ecdf66';c.font='500 28px Inter';c.textAlign='center';c.fillText(lang==='en'?'Photo':'Foto',px+pw/2,pt+phH/2);c.textAlign='left'}
+  const lg=c.createLinearGradient(0,pt+phH-160,0,pt+phH);lg.addColorStop(0,'#0000');lg.addColorStop(1,'#000a');c.fillStyle=lg;c.fillRect(px,pt+phH-160,pw,160);c.restore();
+  c.font='700 34px "Big Shoulders Display",sans-serif';const tw=c.measureText(lab).width;c.fillStyle=i?'#E4572E':'#f4ecdf';rr(c,px+20,pt+phH-74,tw+36,52,26);c.fill();c.fillStyle='#16130F';c.fillText(lab,px+38,pt+phH-37)});
+ let y=pt+phH+92;const head=bn.head||(x?.services?.length?(bl==='en'?svName(x.services[0],'en'):svName(x.services[0],'pt')):tx('Regulagem completa','Full setup'));
+ c.fillStyle='#f4ecdf';let fs=86;c.font='700 '+fs+'px "Big Shoulders Display",sans-serif';while(c.measureText(head).width>W-2*M&&fs>44){fs-=4;c.font='700 '+fs+'px "Big Shoulders Display",sans-serif'}c.fillText(head,M,y);
+ if(bn.sub){y+=50;c.fillStyle='#A8D5C2';c.font='500 34px Inter,sans-serif';c.fillText(bn.sub,M,y)}
+ const sp=x?SP.filter(s=>s[3]&&x.specs?.b?.[s[0]]&&x.specs?.a?.[s[0]]).slice(0,3):[];
+ if(sp.length){y+=40;const bw=(W-2*M-(sp.length-1)*16)/sp.length;sp.forEach((s,i)=>{const bx=M+i*(bw+16);c.fillStyle='#ffffff12';rr(c,bx,y,bw,128,18);c.fill();c.fillStyle='#A8D5C2cc';c.font='500 21px Inter';let lab=L(s,bl==='en'?'en':'pt');while(c.measureText(lab).width>bw-36&&lab.length>6)lab=lab.slice(0,-2);if(lab!==L(s,bl==='en'?'en':'pt'))lab+='…';c.fillText(lab,bx+18,y+38);c.fillStyle='#f4ecdf';c.font='700 46px "Big Shoulders Display"';const vv=bl==='en'?inch(x.specs.b[s[0]]).replace(' in','')+' → '+inch(x.specs.a[s[0]]):x.specs.b[s[0]]+' → '+x.specs.a[s[0]]+' '+s[3];let fz=46;c.font='700 '+fz+'px "Big Shoulders Display"';while(c.measureText(vv).width>bw-36&&fz>26){fz-=2;c.font='700 '+fz+'px "Big Shoulders Display"'}c.fillText(vv,bx+18,y+98)});y+=128}
+ else if(x?.services?.length>1){y+=30;c.font='500 24px Inter';let cx=M;x.services.slice(1,6).forEach(k=>{const s=svName(k,bl==='en'?'en':'pt'),w=c.measureText(s).width+36;if(cx+w>W-M)return;c.strokeStyle='#E4572E';c.lineWidth=2;rr(c,cx,y,w,48,24);c.stroke();c.fillStyle='#f4ecdf';c.fillText(s,cx+18,y+32);cx+=w+10});y+=48}
+ const fy=H-150;c.fillStyle='#E4572E';c.fillRect(0,fy,W,150);c.fillStyle='#16130F';c.font='700 44px "Big Shoulders Display"';c.fillText(tx('AGENDE SUA REGULAGEM','BOOK YOUR SETUP'),M,fy+62);
+ c.font='600 28px Inter';c.fillText([S.settings.wa?'WhatsApp '+S.settings.wa:'',S.settings.ig?'@'+S.settings.ig.replace(/^@/,''):''].filter(Boolean).join('   ·   '),M,fy+108);
+ for(let i=0;i<6;i++){c.fillStyle='#16130F33';c.fillRect(W-M-6-i*22,fy+30,4,90)}
+ const hint=$('#bhint');if(hint)hint.textContent=(!bn.A&&!bn.B)?t('bannerEmpty'):t('holdSave');
+ const im=$('#bimg');if(im){clearTimeout(drawBanner.t);drawBanner.t=setTimeout(()=>{im.src=cv.toDataURL('image/jpeg',.9);im.style.display=(bn.A||bn.B)?'block':'none';cv.style.display=(bn.A||bn.B)?'none':'block'},250)}}
+
+/* ---------- página do cliente ---------- */
+function vStatus(p){const l=lang,n=ST.length,s=Math.min(Math.max(+p.s||0,0),n-1),log={};(p.lo||[]).forEach(([k,ts])=>log[k]=ts);const w=p.w,im=p.im;
+ const svs=(p.sv||[]).map(k=>svName(k,l)).concat(p.o?[p.o]:[]);const hasSp=SP.some(x=>p.sp?.a?.[x[0]]);
+ const fm=v=>{try{return new Intl.NumberFormat(l==='en'?'en-US':'pt-BR',{style:'currency',currency:p.cu||'USD'}).format(v)}catch(e){return v}};
+ const ask=l==='en'?`Hi! About my ${p.i} (${p.k}): `:`Olá! Sobre meu ${p.i} (${p.k}): `;
+ const apv=l==='en'?`Hi! I approve the quote of ${fm(p.p)} for my ${p.i} (${p.k}). Go ahead!`:`Olá! Aprovo o orçamento de ${fm(p.p)} para meu ${p.i} (${p.k}). Pode seguir!`;
+ let h='<header class="top">'+bgLayer(p.bg)+'<div class="wrap"><span class="logo">'+LOGO+'</span><div class="grow"><div class="dc">'+esc(p.h||'Truss Guitar Works')+'</div><small>'+esc(['Trust the Truss.',p.c].filter(Boolean).join(' · '))+'</small></div>'+langBtns()+'</div></header>';
+ h+='<section class="hero">'+bgLayer(p.bg)+'<div class="wrap"><p>'+esc((l==='en'?'Hi, ':'Olá, ')+(p.n||''))+'! '+esc(l==='en'?'Your '+p.i+' is at:':'Seu '+p.i+' está em:')+'</p><h1>'+esc(stName(s,l))+'</h1><p>'+esc(stDesc(s,l))+'</p>'+fretbar(s,true)+'<p style="font-size:13px;color:#c9ced3">'+esc((l==='en'?'Stage ':'Etapa ')+(s+1)+'/'+n)+(p.e&&s<6?' · '+esc((l==='en'?'Estimated: ':'Previsão: ')+fdate(p.e)):'')+'</p></div></section>';
+ h+='<main style="padding-bottom:40px"><div class="wrap">';
+ if(s===2&&p.p)h+='<div class="card" style="border-color:var(--brass)"><h3>'+esc(l==='en'?'Your quote':'Seu orçamento')+'</h3><p style="font:700 40px/1.1 \'Big Shoulders Display\';margin:8px 0" class="money">'+esc(fm(p.p))+'</p>'+(w?'<a class="btn wa full" target="_blank" rel="noopener" href="'+esc(waUrl(w,apv))+'">'+I.wa+esc(l==='en'?'Approve on WhatsApp':'Aprovar pelo WhatsApp')+'</a>':'')+(im?'<a class="btn im full" style="margin-top:8px" href="'+esc(imUrl(im,apv))+'">'+I.im+esc(l==='en'?'Approve on iMessage':'Aprovar pelo iMessage')+'</a>':'')+'</div>';
+ if(s>=6&&p.p){const pm=[['Zelle',p.z,''],['Venmo',p.vm,p.vm?'https://venmo.com/u/'+encodeURIComponent(String(p.vm).replace(/^@/,'')):''],['Cash App',p.ca,p.ca?'https://cash.app/$'+encodeURIComponent(String(p.ca).replace(/^\$/,'')):''],[l==='en'?'Card':'Cartão',p.cd?(l==='en'?'Pay online':'Pagar online'):'',/^https?:\/\//.test(p.cd||'')?p.cd:''],['Pix',p.px,'']].filter(x=>x[1]);
+  h+='<div class="card inv"><div class="row" style="justify-content:space-between"><h3>'+esc(l==='en'?'Invoice':'Recibo')+' '+esc(p.k)+'</h3><span class="pill '+(p.pd?'s2':'s0')+'">'+esc(p.pd?(l==='en'?'Paid':'Pago'):(l==='en'?'Payment due':'Pagamento pendente'))+'</span></div><p class="meta" style="margin:4px 0 0">'+esc([p.i,p.ot?fdate(p.ot):fdate(p.d)].filter(Boolean).join(' · '))+'</p>'+(svs.length?'<p style="margin:10px 0 0">'+esc(svs.join(', '))+'</p>':'')+'<div class="tot"><span>Total</span><b class="money">'+esc(fm(p.p))+'</b></div>'+
+  (!p.pd&&pm.length?'<div class="pay">'+pm.map(([n,v,u])=>'<div class="pm"><b>'+esc(n)+'</b><span>'+esc(v)+'</span>'+(u?'<a class="btn sm" target="_blank" rel="noopener" href="'+esc(u)+'">'+esc(l==='en'?'Open':'Abrir')+'</a>':'<button class="btn sm" data-cp="'+esc(v)+'">'+esc(l==='en'?'Copy':'Copiar')+'</button>')+'</div>').join('')+'</div>':'')+(p.pd?'<p class="hint">'+esc(l==='en'?'Thank you! Payment received.':'Obrigado! Pagamento recebido.')+'</p>':'')+'</div>'}
+ if(s===7&&p.rv&&/^https?:\/\//.test(p.rv))h+='<div class="card"><h3>'+esc(l==='en'?'Happy with how it plays?':'Gostou do resultado?')+'</h3><p style="margin:8px 0 12px">'+esc(l==='en'?'A short Google review helps a small shop more than anything.':'Uma avaliação rápida no Google ajuda muito uma oficina pequena.')+'</p><a class="btn br full" target="_blank" rel="noopener" href="'+esc(p.rv)+'">'+esc(l==='en'?'Leave a Google review':'Avaliar no Google')+'</a></div>';
+ if(p.m)h+='<div class="card"><h3>'+esc(l==='en'?'Note from your luthier':'Recado do luthier')+'</h3><p style="margin:8px 0 0;white-space:pre-wrap">'+esc(p.m)+'</p></div>';
+ if(p.a)h+='<div class="card"><h3>'+esc(l==='en'?'What you asked us to watch':'O que você pediu atenção')+'</h3><p style="margin:8px 0 0;white-space:pre-wrap">'+esc(p.a)+'</p><p class="hint">'+esc(l==='en'?'Noted on your work order.':'Anotado na sua ordem de serviço.')+'</p></div>';
+ h+='<div class="card"><h3>'+esc(l==='en'?'Progress':'Andamento')+'</h3><ul class="steps" style="margin-top:6px">'+ST.map((x,i)=>'<li class="'+(i<s?'done':i===s?'now':'')+'"><i>'+(i<s?I.chk:'')+'</i><div><b>'+esc(L(x,l))+'</b>'+(log[i]?'<div class="t">'+esc(fts(log[i]))+'</div>':'')+'</div></li>').join('')+'</ul></div>';
+ if(svs.length)h+='<div class="card"><h3>'+esc(l==='en'?'Services':'Serviços')+'</h3><div class="chips">'+svs.map(x=>'<span class="chip">'+esc(x)+'</span>').join('')+'</div></div>';
+ if(p.ph&&/^[\w-]+$/.test(p.ph))h+='<div class="shot"><img id="cph" alt="'+esc(l==='en'?'Your instrument':'Seu instrumento')+'" src="'+BLOB+esc(p.ph)+'"></div>';
+ if(hasSp)h+='<div class="card"><h3>'+esc(l==='en'?'Measurements':'Medições')+'</h3><table class="spec" style="margin-top:6px"><thead><tr><th></th><th>'+esc(l==='en'?'Before':'Antes')+'</th><th>'+esc(l==='en'?'After':'Depois')+'</th></tr></thead><tbody>'+SP.filter(x=>p.sp.a[x[0]]).map(x=>'<tr><td>'+esc(L(x,l))+'</td><td class="v">'+esc((p.sp.b[x[0]]||'—')+(p.sp.b[x[0]]&&x[3]?' '+x[3]:''))+(x[3]==='mm'&&inch(p.sp.b[x[0]])?'<span class="inch">'+esc(inch(p.sp.b[x[0]]))+'</span>':'')+'</td><td class="v"><b>'+esc(p.sp.a[x[0]]+(x[3]?' '+x[3]:''))+'</b>'+(x[3]==='mm'&&inch(p.sp.a[x[0]])?'<span class="inch">'+esc(inch(p.sp.a[x[0]]))+'</span>':'')+'</td></tr>').join('')+'</tbody></table></div>';
+ h+='<div class="card"><h3>'+esc(l==='en'?'Talk to us':'Fale com a gente')+'</h3><div class="row" style="margin-top:10px">'+(w?'<a class="btn wa" target="_blank" rel="noopener" href="'+esc(waUrl(w,ask))+'">'+I.wa+'WhatsApp</a>':'')+(im?'<a class="btn im" href="'+esc(imUrl(im,ask))+'">'+I.im+'iMessage</a>':'')+'</div><p class="hint">'+esc([w&&'WhatsApp: '+w,im&&'iMessage: '+im,p.ig&&'Instagram: @'+p.ig].filter(Boolean).join(' · '))+'</p></div>';
+ h+='<details class="card"><summary style="cursor:pointer;font-weight:600">'+esc(l==='en'?'Service terms':'Termos de serviço')+'</summary><p class="terms">'+esc(termsTxt(p.tm,p.dd,l))+'</p></details>';
+ h+='<p class="hint" style="text-align:center">'+esc((l==='en'?'Updated ':'Atualizado em ')+fts(p.u))+'. '+esc(l==='en'?'This page updates by itself.':'Esta página se atualiza sozinha.')+'</p>';
+ if(mode==='db'||mode==='local')h+='<p style="text-align:center"><button class="btn" id="back">'+esc(t('back'))+'</button></p>';
+ return h+'</div></main>'}
+
+function vIntake(p){const l=lang;const tt=(pt,en)=>esc(l==='en'?en:pt);
+ let h='<header class="top">'+bgLayer(p.bg)+'<div class="wrap"><span class="logo">'+LOGO+'</span><div class="grow"><div class="dc">'+esc(p.h||'Truss Guitar Works')+'</div><small>'+esc(['Trust the Truss.',p.c].filter(Boolean).join(' · '))+'</small></div>'+langBtns()+'</div></header><section class="hero">'+bgLayer(p.bg)+'<div class="wrap"><h1>'+tt('Conte o que seu instrumento precisa','Tell us what your instrument needs')+'</h1><p>'+tt('Preencha em 1 minuto. Sua mensagem vai direto para o luthier, já organizada.','Takes a minute. Your message goes straight to the luthier, already organized.')+'</p></div></section><main style="padding-bottom:40px"><div class="wrap"><form class="sec" id="inf">'+
+ '<label for="in_n">'+tt('Seu nome','Your name')+'</label><input id="in_n" required autocomplete="name"><label for="in_w">'+tt('Seu WhatsApp / telefone','Your WhatsApp / phone')+'</label><input id="in_w" type="tel" inputmode="tel" autocomplete="tel"><label for="in_i">'+tt('Instrumento (marca e modelo)','Instrument (brand and model)')+'</label><input id="in_i" required placeholder="Fender Stratocaster"><label for="in_t">'+tt('Tipo','Type')+'</label><select id="in_t">'+TYPES.map(x=>'<option value="'+x[0]+'">'+esc(L(x,l))+'</option>').join('')+'</select>'+
+ '<label>'+tt('O que você precisa?','What do you need?')+'</label><div class="chips">'+SV.map(s=>'<button type="button" class="chip" data-isv="'+s[0]+'">'+esc(L(s,l))+'</button>').join('')+'</div><label for="in_r">'+tt('Descreva o problema ou o que quer melhorar','Describe the problem or what you want improved')+'</label><textarea id="in_r" placeholder="'+tt('Ex.: trasteja na 5ª casa, corda Mi grave desafina','E.g. buzzes on the 5th fret, low E goes out of tune')+'"></textarea><label for="in_a">'+tt('Algum detalhe que merece atenção especial?','Anything that deserves special attention?')+'</label><textarea id="in_a" style="min-height:60px" placeholder="'+tt('Ex.: prefiro ação baixa, toco com afinação Drop D, tem valor sentimental','E.g. I like low action, I play in Drop D, it has sentimental value')+'"></textarea>'+
+ '<p class="terms" style="margin-top:16px">'+esc(termsTxt(p.tm,p.dd,l))+'</p><button class="btn pri full" style="margin-top:12px">'+tt('Enviar pedido','Send request')+'</button></form><div id="inout"></div></div></main>';return h}
+function bindIntake(p){document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>setLang(b.dataset.lang));const sel=new Set();
+ document.querySelectorAll('[data-isv]').forEach(b=>b.onclick=()=>{const k=b.dataset.isv;sel.has(k)?sel.delete(k):sel.add(k);b.classList.toggle('on')});
+ $('#inf').onsubmit=e=>{e.preventDefault();const v=id=>$('#'+id).value.trim(),en=lang==='en';const r={n:v('in_n'),w:v('in_w'),i:v('in_i'),ty:v('in_t'),sv:[...sel],r:v('in_r'),a:v('in_a'),l:lang};
+  SB.rpc('submit_request',{d:r}).catch(()=>{});
+  const msg=(en?'Hi! I just sent my request through your site.':'Olá! Acabei de mandar meu pedido pelo seu site.')+'\n'+(en?'Name: ':'Nome: ')+r.n+'\n'+(en?'Instrument: ':'Instrumento: ')+r.i+'\n'+(en?'What I need: ':'O que preciso: ')+(r.r||([...sel].map(k=>svName(k,lang)).join(', '))||'—');
+  $('#inout').innerHTML='<div class="card"><h3>'+esc(en?'Request received!':'Pedido recebido!')+'</h3><p class="hint">'+esc(en?'The shop already has your request. If you want, send a quick hello too:':'A oficina já recebeu seu pedido. Se quiser, mande também um oi:')+'</p><textarea readonly style="margin-top:8px;min-height:150px">'+esc(msg)+'</textarea><div class="row" style="margin-top:10px">'+(p.w?'<a class="btn wa" target="_blank" rel="noopener" href="'+esc(waUrl(p.w,msg))+'">'+I.wa+'WhatsApp</a>':'')+(p.im?'<a class="btn im" href="'+esc(imUrl(p.im,msg))+'">'+I.im+'iMessage</a>':'')+'<button class="btn" id="incp">'+esc(en?'Copy':'Copiar')+'</button></div><p class="hint">'+esc([p.w&&'WhatsApp: '+p.w,p.im&&'iMessage: '+p.im].filter(Boolean).join(' · '))+'</p></div>';
+  $('#incp').onclick=()=>copy(msg);$('#inout').scrollIntoView({behavior:'smooth'})}}
+
+/* ---------- rotas ---------- */
+function route(){const h=location.hash.slice(1);
+ if(h.startsWith('st-')){const p=dec(h.slice(3));if(p){if(!lsGet('lt.langSet',0)&&p.l&&mode==='client')lang=p.l;$('#app').innerHTML=vStatus(p);const ci=$('#cph');if(ci)ci.onerror=()=>ci.parentNode.remove();document.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>copy(b.dataset.cp));document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{lsSet('lt.langSet',1);setLang(b.dataset.lang)});const bk=$('#back');if(bk)bk.onclick=()=>{location.hash='';render()};return}}
+ if(h.startsWith('pd-')){const p=dec(h.slice(3));if(p){$('#app').innerHTML=vIntake(p);bindIntake(p);return}}
+ if(mode==='db'||mode==='local')return render();
+ if(mode==='locked'){$('#app').innerHTML='<header class="top">'+bgLayer()+'<div class="wrap"><span class="logo">'+LOGO+'</span><div class="grow dc">Truss Guitar Works</div>'+langBtns()+'</div></header><main><div class="wrap"><div class="empty">'+I.gtr+'<h2>'+esc(t('privateTitle'))+'</h2><p>'+esc(t('privateTxt'))+'</p><button class="btn" id="uloc">'+esc(t('useLocal'))+'</button></div></div></main>';document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>setLang(b.dataset.lang));$('#uloc').onclick=()=>{mode='local';S=Object.assign({settings:{},jobs:[],parts:[]},lsGet(LKEY,{}));render()}}}
+addEventListener('hashchange',route);
+
+/* ---------- Supabase (sem biblioteca) ---------- */
+const SB={sess:lsGet('tgw.sess',null),
+ async tok(){const x=this.sess;if(x&&x.expires_at*1000<Date.now()+60000){try{const r=await fetch(SBU+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SBK,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:x.refresh_token})});if(r.ok){this.set(await r.json())}else{this.set(null)}}catch(e){}}return this.sess?this.sess.access_token:''},
+ set(x){this.sess=x;lsSet('tgw.sess',x)},
+ async req(path,opt={}){const tk=await this.tok();const r=await fetch(SBU+path,Object.assign({},opt,{headers:Object.assign({apikey:SBK,'Content-Type':'application/json'},tk?{Authorization:'Bearer '+tk}:{},opt.headers||{})}));if(!r.ok){let m=r.status+'';try{const j=await r.json();m=j.msg||j.message||j.error_description||j.error||m}catch(e){}throw new Error(m)}const tx=await r.text();return tx?JSON.parse(tx):null},
+ async auth(kind,email,password){const r=await fetch(SBU+(kind==='up'?'/auth/v1/signup':'/auth/v1/token?grant_type=password'),{method:'POST',headers:{apikey:SBK,'Content-Type':'application/json'},body:JSON.stringify({email,password})});const j=await r.json();if(!r.ok)throw new Error(j.msg||j.error_description||j.message||'Erro');if(j.access_token)this.set(j);return j},
+ signOut(){this.set(null)},
+ rpc(fn,args){return this.req('/rest/v1/rpc/'+fn,{method:'POST',body:JSON.stringify(args)})},
+ all(){return this.req('/rest/v1/docs?select=col,id,data')},
+ put(col,id,data){return this.req('/rest/v1/docs?on_conflict=owner,col,id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({col,id,data})})},
+ del(col,id){return this.req('/rest/v1/docs?col=eq.'+encodeURIComponent(col)+'&id=eq.'+encodeURIComponent(id),{method:'DELETE'})},
+ pub(code,data){return this.req('/rest/v1/status?on_conflict=code',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({code,data,updated_at:new Date().toISOString()})})},
+ unpub(code){return this.req('/rest/v1/status?code=eq.'+encodeURIComponent(code),{method:'DELETE'})},
+ reqs(){return this.req('/rest/v1/requests?select=id,data,created_at&order=created_at.desc')},
+ delReq(id){return this.req('/rest/v1/requests?id=eq.'+encodeURIComponent(id),{method:'DELETE'})},
+ async upload(blob){const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);const tk=await this.tok();const r=await fetch(SBU+'/storage/v1/object/photos/'+id,{method:'POST',headers:Object.assign({apikey:SBK,'Content-Type':blob.type||'image/jpeg','x-upsert':'true'},tk?{Authorization:'Bearer '+tk}:{}),body:blob});if(!r.ok)throw new Error('upload '+r.status);return {id}}};
+/* imita a API de banco usada pelo app */
+const subs={};const fire=()=>{for(const k in subs)subs[k].forEach(f=>f())};
+function snapOf(col){const docs=S['_'+col]||[];return {docs:docs.map(d=>({id:d.id,data:()=>d.data}))}}
+async function pull(){const rows=await SB.all();['jobs','parts'].forEach(c=>S['_'+c]=rows.filter(r=>r.col===c));const st=rows.find(r=>r.col==='settings'&&r.id==='main');S._settings=st?st.data:null;fire()}
+const dbShim={collection(c){return {onSnapshot(cb){(subs[c]=subs[c]||[]).push(()=>cb(snapOf(c)))}}},
+ doc(p){const [c,id]=p.split('/');return {
+  async set(o){await SB.put(c,id,o);if(c==='jobs'&&o.scode)SB.pub(o.scode,clientPayloadFrom(o)).catch(e=>console.error(e));if(c==='settings')SB.pub('_shop',Object.assign(shopInfoFrom(o),{bg:o.bg||''})).catch(()=>{});const arr=S['_'+c]=(S['_'+c]||[]).filter(x=>x.id!==id);if(c==='settings')S._settings=o;else arr.push({id,data:o});fire()},
+  async delete(){const old=(S['_'+c]||[]).find(x=>x.id===id);await SB.del(c,id);if(c==='jobs'&&old&&old.data.scode)SB.unpub(old.data.scode).catch(()=>{});S['_'+c]=(S['_'+c]||[]).filter(x=>x.id!==id);fire()},
+  onSnapshot(cb){(subs[c]=subs[c]||[]).push(()=>cb({exists:!!S._settings,data:()=>S._settings||{}}))}}}};
+function clientPayloadFrom(o){const keep=S.settings;return clientPayload(o)}
+function shopInfoFrom(o){const keep=S.settings;S.settings=o;const r=shopInfo();S.settings=keep;return r}
+const dlShim={save({filename,data}){const b=data instanceof Blob?data:new Blob([data]);const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);return Promise.resolve({status:'saved'})}};
+
+function vLogin(err){return '<header class="top">'+bgLayer()+'<div class="wrap"><span class="logo">'+LOGO+'</span><div class="grow"><div class="dc">Truss Guitar Works</div><small>Trust the Truss.</small></div>'+langBtns()+'</div></header><main><div class="wrap" style="max-width:440px"><form class="sec" id="lf"><h3>'+esc(lang==='en'?'Shop sign in':'Entrar na oficina')+'</h3><label for="le">E-mail</label><input id="le" type="email" autocomplete="username" required><label for="lp">'+esc(lang==='en'?'Password':'Senha')+'</label><input id="lp" type="password" autocomplete="current-password" required minlength="6"><button class="btn pri full" style="margin-top:14px">'+esc(lang==='en'?'Sign in':'Entrar')+'</button><button type="button" class="btn full" id="lup" style="margin-top:8px">'+esc(lang==='en'?'Create account (first time)':'Criar conta (primeira vez)')+'</button>'+(err?'<p class="hint" style="color:var(--red)">'+esc(err)+'</p>':'')+'<p class="hint">'+esc(lang==='en'?'Clients never need to sign in: they open the short link you send.':'Cliente nunca precisa entrar: ele abre o link curto que você manda.')+'</p></form></div></main>'}
+function showLogin(err){$('#app').innerHTML=vLogin(err);document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{lang=b.dataset.lang;lsSet('lt.lang',lang);showLogin()});
+ const go=async kind=>{const e=$('#le').value.trim(),p=$('#lp').value;if(!e||p.length<6)return toast(lang==='en'?'Email and a 6+ character password':'E-mail e senha de 6+ caracteres');try{const r=await SB.auth(kind,e,p);if(!SB.sess){showLogin(lang==='en'?'Check your email to confirm the account, then sign in.':'Confira seu e-mail para confirmar a conta e depois entre.');return}location.reload()}catch(x){showLogin(x.message)}};
+ $('#lf').onsubmit=ev=>{ev.preventDefault();go('in')};$('#lup').onclick=()=>go('up')}
+
+async function boot(){const q=new URLSearchParams(location.search);
+ if(!SBU||!SBK){$('#app').innerHTML='<main><div class="wrap"><div class="sec"><h3>Falta configurar</h3><p>Preencha o arquivo config.js com a URL e a chave pública do Supabase.</p></div></div></main>';return}
+ const code=q.get('s')||(location.search.match(/^\?([A-Z0-9]{5})$/)||[])[1];
+ if(code){mode='client';const load=async()=>{try{const p=await SB.rpc('get_status',{c:code});if(!p){$('#app').innerHTML='<main><div class="wrap"><div class="empty"><h2>'+esc(lang==='en'?'Link not found':'Link não encontrado')+'</h2><p>'+esc(lang==='en'?'Ask the shop for a new link.':'Peça um novo link para a oficina.')+'</p></div></div></main>';return}
+   if(!lsGet('lt.langSet',0)&&p.l)lang=p.l;const y=scrollY;$('#app').innerHTML=vStatus(p);scrollTo(0,y);const ci=$('#cph');if(ci)ci.onerror=()=>ci.parentNode.remove();document.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>copy(b.dataset.cp));document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{lsSet('lt.langSet',1);lang=b.dataset.lang;load()})}catch(e){console.error(e)}};
+  await load();setInterval(()=>{if(!document.hidden)load()},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});return}
+ if(q.has('pedido')||q.has('p')){mode='client';try{const p=await SB.rpc('get_status',{c:'_shop'})||{};$('#app').innerHTML=vIntake(p);bindIntake(p)}catch(e){$('#app').innerHTML=vIntake({});bindIntake({})}return}
+ if(location.hash.startsWith('#st-')||location.hash.startsWith('#pd-')){mode='client';route();return}
+ if(!SB.sess){showLogin();return}
+ db=dbShim;mode='db';assets={upload:b=>SB.upload(b)};downloads=dlShim;sample=null;
+ let got=0;const done=()=>{if(++got>=3&&!location.hash.slice(1))render()};const fl=v=>v.docs.map(x=>Object.assign({id:x.id},x.data()));
+ db.collection('jobs').onSnapshot(v=>{S.jobs=fl(v);if(got>=3&&!$('#sheet').classList.contains('on')&&!location.hash.slice(1)&&tab!=='banner')render();else done()});
+ db.collection('parts').onSnapshot(v=>{S.parts=fl(v);if(got>=3&&!location.hash.slice(1)&&tab!=='banner')render();else done()});
+ db.doc('settings/main').onSnapshot(v=>{S.settings=v.exists?Object.assign({},v.data()):{};if(got>=3&&!location.hash.slice(1)&&tab!=='banner')render();else done()});
+ try{await pull()}catch(e){if(/JWT|401|expired/i.test(e.message)){SB.signOut();showLogin(lang==='en'?'Please sign in again.':'Entre de novo, por favor.');return}toast(e.message)}
+ const rr=async()=>{try{REQ=(await SB.reqs()).filter(r=>r.data);if(tab==='jobs'&&!$('#sheet').classList.contains('on')&&!location.hash.slice(1))render()}catch(e){}};rr();setInterval(()=>{if(!document.hidden)rr()},60000);
+ const pubAll=()=>{S.jobs.filter(j=>j.scode).forEach(j=>SB.pub(j.scode,clientPayload(j)).catch(()=>{}));SB.pub('_shop',Object.assign(shopInfo(),{bg:S.settings.bg||''})).catch(()=>{})};pubAll();
+ const fix=S.jobs.filter(j=>!j.scode);for(const j of fix){await saveDoc('jobs',Object.assign({},j))}}
+boot();
+}
+</script>
+</body>
+</html>
