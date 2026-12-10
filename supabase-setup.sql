@@ -79,11 +79,11 @@ end $$;
 revoke all on function public.submit_request(jsonb) from public;
 grant execute on function public.submit_request(jsonb) to anon, authenticated;
 
--- 7. Fotos: pasta pública (cliente vê o "depois"), só imagens até 10 MB, só o dono envia
+-- 7. Fotos e sons: pasta pública (cliente vê o "depois"), imagens e áudios até 10 MB, só o dono envia
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-  values ('photos', 'photos', true, 10485760, array['image/jpeg','image/png','image/webp'])
+  values ('photos', 'photos', true, 10485760, array['image/jpeg','image/png','image/webp','audio/mpeg','audio/mp4','audio/x-m4a','audio/aac','audio/wav','audio/x-wav','audio/webm','audio/ogg'])
   on conflict (id) do update set public = true, file_size_limit = 10485760,
-    allowed_mime_types = array['image/jpeg','image/png','image/webp'];
+    allowed_mime_types = array['image/jpeg','image/png','image/webp','audio/mpeg','audio/mp4','audio/x-m4a','audio/aac','audio/wav','audio/x-wav','audio/webm','audio/ogg'];
 drop policy if exists photos_upload on storage.objects;
 create policy photos_upload on storage.objects for insert to authenticated
   with check (bucket_id = 'photos' and auth.uid() = public.shop_owner());
