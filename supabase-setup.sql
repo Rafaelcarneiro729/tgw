@@ -94,6 +94,26 @@ drop policy if exists photos_delete on storage.objects;
 create policy photos_delete on storage.objects for delete to authenticated
   using (bucket_id = 'photos' and owner = auth.uid());
 
+-- 7b. Notificações (a função notify fica no painel Edge Functions)
+create table if not exists public.push_subs (
+  endpoint text primary key,
+  owner uuid not null default auth.uid() references auth.users on delete cascade,
+  sub jsonb not null,
+  created_at timestamptz not null default now()
+);
+alter table public.push_subs enable row level security;
+drop policy if exists push_own on public.push_subs;
+create policy push_own on public.push_subs for all to authenticated
+  using (owner = auth.uid() and auth.uid() = public.shop_owner())
+  with check (owner = auth.uid() and auth.uid() = public.shop_owner());
+grant select, insert, update, delete on public.push_subs to authenticated;
+revoke all on public.push_subs from anon;
+
+create table if not exists public.push_state (id int primary key, last timestamptz);
+alter table public.push_state enable row level security;
+revoke all on public.push_state from anon, authenticated;
+
+
 -- 8. Conferência: deve mostrar "tudo certo"
 select case when has_table_privilege('authenticated','public.docs','select')
   and has_function_privilege('anon','public.get_status(text)','execute')
