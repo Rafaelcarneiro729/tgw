@@ -5,6 +5,10 @@ Site estatico (GitHub Pages) + banco Supabase. Trust the Truss.
 
 - Painel: `/` (pede login)
 - Status do cliente: `/?s=CODIGO`
-- Formulario de pedido: `/?pedido`
+- Formulario de pedido: `/?pedido` (com perfil do musico e prazo)
+- Passaporte do instrumento: `/?i=CODIGO` (historico de visitas, QR na etiqueta)
 
 Configuracao: `config.js` (URL + chave publica do Supabase) e `supabase-setup.sql` (rodar uma vez no SQL Editor).
+
+Atualizacao 2026-12 (aprovacao com um toque): rodar `atualizacao-melhorias.sql` uma vez no SQL Editor.
+QR: `qr.js` = qrcode-generator 1.4.4 (MIT, Kazuhiko Arase).
