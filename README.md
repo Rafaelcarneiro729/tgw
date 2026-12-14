@@ -12,3 +12,5 @@ Configuracao: `config.js` (URL + chave publica do Supabase) e `supabase-setup.sq
 
 Atualizacao 2026-12 (aprovacao com um toque): rodar `atualizacao-melhorias.sql` uma vez no SQL Editor.
 QR: `qr.js` = qrcode-generator 1.4.4 (MIT, Kazuhiko Arase).
+
+Ao publicar mudancas: aumente APPV no index.html e o "v" em version.json (o app no iPhone recarrega sozinho).
