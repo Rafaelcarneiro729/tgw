@@ -1,0 +1,213 @@
+// Truss Guitar Works: medidas de fábrica por marca/modelo + leitura do número de série.
+// k: 'f' = publicado pelo fabricante, 'g' = referência geral (o fabricante não publica esse número).
+// Medidas em mm. fr = casa em que o fabricante mede a ação (99 = última casa). Faixas viram o ponto médio.
+// O número de série NÃO traz medidas: ele diz ano, país e linha. Quem define a regulagem é o modelo.
+(function (root) {
+  const has = (re, s) => re.test(s);
+  const SRC = {
+    fender: ['Fender', 'https://support.fender.com/en-us/knowledgebase/article/KA-02007'],
+    fbass: ['Fender', 'https://support.fender.com/en-us/knowledgebase/article/KA-01903'],
+    jackson: ['Jackson', 'https://support.jacksonguitars.com/hc/en-us/articles/43744518699291-Jackson-Factory-Setup-Specifications'],
+    prsUS: ['PRS (Maryland)', 'https://support.prsguitars.com/hc/en-us/articles/4408310362523-Maryland-made-Electric-Setup-Specifications'],
+    prsSE: ['PRS SE', 'https://support.prsguitars.com/hc/en-us/articles/4414758390811-SE-Electric-Guitar-Setup-Specifications'],
+    prsAc: ['PRS SE Acoustic', 'https://support.prsguitars.com/hc/en-us/articles/4414761417627-SE-Acoustic-Setup-Specifications'],
+    prsBass: ['PRS SE Bass', 'https://support.prsguitars.com/hc/en-us/articles/4414783683099-SE-Bass-Setup-Specifications'],
+    ibGtr: ['Ibanez', 'https://www.manualslib.com/manual/522311/Ibanez-Rgd.html?page=40'],
+    ibBass: ['Ibanez', 'https://cdn.korn.eu/documents/product/250312_m.pdf'],
+    mm: ['Ernie Ball Music Man', 'https://music-man.com/faq'],
+    gibson: ['Gibson (via Sweetwater)', 'https://www.sweetwater.com/insync/lp-factory-specs/'],
+    epi: ['Epiphone', 'https://c7.zzounds.com/media/EpiOwnrsManual-9b638397b868ee94e08aed4a8827f165.pdf'],
+    taylor: ['Taylor', 'https://c3.zzounds.com/media/action-7ff530daa50f07b282eb101094a987d4.pdf'],
+    martin: ['Martin (via One Man’s Guitar)', 'https://onemanz.com/guitar/martin-guitar-string-height'],
+    martinSC: ['Martin SC-13E', 'https://www.martinguitar.com/on/demandware.static/-/Library-Sites-MartinSharedLibrary/default/pdf/sc13e-setup-adjustment.pdf'],
+    yamAc: ['Yamaha', 'https://shop.usa.yamaha.com/en/guitars-basses-amps-faq'],
+    yamBass: ['Yamaha', 'https://www.fullcompass.com/common/files/37258-ElectricBassOwnersManual.pdf']
+  };
+  const LOOK = {
+    fender: 'https://serialnumberlookup.fender.com/', gibson: 'https://www.gibson.com/pages/serial-number-search',
+    epiphone: 'https://www.epiphone.com/Page/serial-number-search', prs: 'https://support.prsguitars.com/hc/en-us/articles/4408314427547-Year-Identification',
+    taylor: 'https://TaylorGuitars.com/support/general/decoding-taylor-guitars-serial'
+  };
+  LOOK.squier = LOOK.fender;
+  const NAMES = { fender: 'Fender', squier: 'Squier', gibson: 'Gibson', epiphone: 'Epiphone', ibanez: 'Ibanez', prs: 'PRS', musicman: 'Music Man', sterling: 'Sterling by Music Man', jackson: 'Jackson', taylor: 'Taylor', martin: 'Martin', yamaha: 'Yamaha', lakland: 'Lakland', other: '' };
+
+  // marcas escritas pelo nome; depois, modelos que só uma marca usa
+  const BR = [
+    ['squier', /squier|squire/], ['sterling', /sterling by/], ['musicman', /music ?man|ernie ball|\bebmm\b/], ['epiphone', /epiphone|\bepi\b/], ['gibson', /gibson/],
+    ['ibanez', /ibanez/], ['prs', /\bprs\b|paul reed/], ['jackson', /jackson/], ['taylor', /taylor/], ['martin', /\bmartin\b/], ['yamaha', /yamaha/], ['lakland', /lakland/], ['fender', /fender/],
+    ['other', /\b(gretsch|charvel|esp|ltd|schecter|cort|tagima|giannini|takamine|g ?& ?l|warwick|dean|bc rich|b\.c\.|kramer|suhr|rickenbacker|sire|harley benton|strinberg|memphis|condor|washburn|guild|ovation|spector|hofner|höfner|evh|strandberg|kiesel|carvin|reverend|danelectro|d'?angelico|seagull|alvarez|breedlove|donner|michael|eagle)\b/]
+  ];
+  const BR2 = [
+    ['musicman', /sting ?ray|\bbongo\b|\bjp ?1[0-9]\b|majesty|axis super/], ['prs', /mccarty|silver sky|custom 2[24]|santana se/], ['gibson', /\bj-?45\b|hummingbird|\bes-?335\b/],
+    ['fender', /strat|telecaster|\btele\b|jazzmaster|jaguar|precision|\bp[- ]?bass|jazz bass|\bj[- ]?bass|mustang/], ['ibanez', /\b(rga?|rgd|gio|grg|btb|gsr|ehb|jem|aeg)\d/], ['taylor', /gs mini/]
+  ];
+  function brandOf(s) { for (const l of [BR, BR2]) for (const [b, re] of l) if (re.test(s)) return b; return ''; }
+
+  function typeOf(s, brand) {
+    if (/\b(bass|baixo|contrabaixo)\b|precision|stingray bass|\bbongo\b|\b(btb|gsr|ehb|tmb|trbx|srmd|srms|srf|srh)\d|thunderbird|skyline/.test(s)) return 'bass';
+    if (brand === 'ibanez' && /\bsr\d{3,4}/.test(s)) return 'bass';
+    if (brand === 'yamaha' && /\b(bb|trb|rbx)-?\d/.test(s)) return 'bass';
+    if (brand === 'musicman' && /sting ?ray/.test(s) && !/stingray rs|guitar/.test(s)) return 'bass';
+    if (/viol[aã]o|acoustic|ac[uú]stic|dreadnought|nylon|classical/.test(s) && !/acoustasonic/.test(s)) return 'ac';
+    if (brand === 'martin') return 'ac';
+    if (brand === 'taylor') return /\bt[35]\b|t5z|solidbody/.test(s) ? 'gtr' : 'ac';
+    if (brand === 'gibson' && /\bj-?\d{2}\b|hummingbird|\bdove\b|\bl-?00\b|sj-?200/.test(s)) return 'ac';
+    if (brand === 'yamaha' && /\b(fgx?|fsx?|f|apx|cpx|ll|ls|lj|c)-?\d{2,4}/.test(s)) return 'ac';
+    if (brand === 'ibanez' && /\b(aeg|aw|ae|pc|pf)\d/.test(s)) return 'ac';
+    if (/strat|telecaster|\btele\b|jazzmaster|jaguar|les paul|\bsg\b|\bes-?3\d\d|\brg\w*\d|custom 2[24]|silver sky|guitarra|electric guitar|pacifica|revstar/.test(s)) return 'gtr';
+    return '';
+  }
+
+  function stringsOf(s, brand, type) {
+    if (type === 'bass') {
+      if (/\b6 ?-?(str|cord)|\bsix[- ]string/.test(s)) return 6;
+      if (/\b5 ?-?(str|cord)|\bfive[- ]string|\b55-\d|bass v\b|\b(stingray|sting ray|bongo|sterling) ?5\b|ray ?35/.test(s)) return 5;
+      let m;
+      if (brand === 'ibanez' && (m = s.match(/\b(?:sr|btb|gsr|ehb|tmb)[a-z]*(\d{3,4})/))) return { 5: 5, 6: 6 }[m[1].slice(-1)] || 4;
+      if (brand === 'yamaha' && (m = s.match(/\b(?:trbx|bb|rbx)-?p?(\d{3,4})/))) return { 5: 5, 6: 6 }[m[1].slice(-1)] || 4;
+      return 4;
+    }
+    if (/\b12 ?-?(str|cord)|twelve[- ]string/.test(s)) return 12;
+    if (/\b8 ?-?(str|cord)/.test(s) || (brand === 'ibanez' && /\brga?d?8\b|\brga?8\d|\bs8\d/.test(s))) return 8;
+    if (/\b7 ?-?(str|cord)/.test(s) || (brand === 'ibanez' && /\brg\w{0,2}7\d{2,3}|\bs7\d{2,3}|\bunv/.test(s)) || (brand === 'prs' && /svn/.test(s))) return 7;
+    return 6;
+  }
+
+  const yy = n => (+n > 50 ? 1900 : 2000) + +n;
+  const NOWY = new Date().getFullYear();
+  // devolve {b: marca, c: país, y: ano, ap: aproximado, line: linha} ou null
+  function serial(raw, brand) {
+    const s = String(raw || '').toUpperCase().replace(/[\s.\-]/g, ''); if (s.length < 5) return null; let m;
+    const ok = r => r && (!r.y || (r.y >= 1940 && r.y <= NOWY + 1)) ? r : null;
+    const F = !brand || brand === 'fender' || brand === 'squier';
+    if (F) {
+      if ((m = s.match(/^US(\d\d)\d{5,}$/))) return ok({ b: 'fender', c: 'us', y: 2000 + +m[1] });
+      if ((m = s.match(/^MX(\d\d)\d{5,}$/))) return ok({ b: 'fender', c: 'mx', y: 2000 + +m[1], ap: 1 });
+      if ((m = s.match(/^MN(\d)\d{5,6}$/))) return ok({ b: 'fender', c: 'mx', y: 1990 + +m[1], ap: 1 });
+      if ((m = s.match(/^MZ(\d)\d{5,6}$/))) return ok({ b: 'fender', c: 'mx', y: 2000 + +m[1], ap: 1 });
+      if ((m = s.match(/^JD(\d\d)\d{5,}$/))) return ok({ b: 'fender', c: 'jp', y: 2000 + +m[1], ap: 1 });
+      if ((m = s.match(/^(IC[A-Z]{0,2}|IS[A-Z]{0,2})(\d\d)\d{5,}$/))) return ok({ b: m[1] === 'ICF' ? 'fender' : 'squier', c: 'id', y: 2000 + +m[2], ap: 1 });
+      if ((m = s.match(/^(CGF|CGS|CGR|CGT|COB|COS|CSS|CXS|CAE|CYK[A-Z]?)(\d\d)\d{4,}$/))) return ok({ b: 'squier', c: 'cn', y: 2000 + +m[2], ap: 1 });
+      if ((m = s.match(/^D?Z(\d)\d{5,6}$/))) return ok({ b: 'fender', c: 'us', y: 2000 + +m[1], ap: 1 });
+    }
+    if (!brand || brand === 'prs') {
+      if ((m = s.match(/^CTI([A-Z])\d{4,}$/))) return ok({ b: 'prs', c: 'id', y: 2018 + m[1].charCodeAt(0) - 65, line: 'SE' });
+      if ((m = s.match(/^CTC([A-Z])\d{4,}$/))) return ok({ b: 'prs', c: 'cn', y: 2017 + m[1].charCodeAt(0) - 65, line: 'SE' });
+    }
+    if (brand === 'fender') {
+      if ((m = s.match(/^N(\d)\d{5,6}$/))) return { b: brand, c: 'us', y: 1990 + +m[1], ap: 1 };
+      if (/^V\d{5,}$/.test(s)) return { b: brand, c: 'us', line: 'U.S. Vintage', old: 1 };
+      if ((m = s.match(/^S([6-9])\d{5}$/))) return { b: brand, c: 'us', y: 1970 + +m[1], ap: 1, old: 1 };
+      if ((m = s.match(/^E([01])\d{5}$/))) return { b: brand, c: 'us', y: 1979 + +m[1], ap: 1, old: 1 };
+      if ((m = s.match(/^E([2-9])\d{5,6}$/))) return { b: brand, c: 'us', y: 1980 + +m[1], ap: 1 };
+      if (/^L?\d{5,6}$/.test(s)) return { b: brand, c: 'us', dec: '1954–1976', old: 1 };
+    }
+    if (brand === 'gibson') {
+      if ((m = s.match(/^(\d)(\d{3})(\d)\d{3,4}$/)) && +m[2] >= 1 && +m[2] <= 366) {
+        const d = +m[1], y = (d >= 7 ? 1900 : 2000) + d * 10 + +m[3];
+        if (y >= 1977 && y <= NOWY) return { b: brand, c: 'us', y };
+      }
+      if ((m = s.match(/^(1[4-9])\d{7}$/))) return { b: brand, c: 'us', y: 2000 + +m[1] };
+    }
+    if (brand === 'epiphone' && (m = s.match(/^[A-Z]{0,2}(\d\d)(0[1-9]|1[0-2])\d{4,}$/))) return ok({ b: brand, y: yy(m[1]) });
+    if (brand === 'ibanez') {
+      if ((m = s.match(/^I(\d\d)(0[1-9]|1[0-2])\d{4,5}$/))) return ok({ b: brand, c: 'id', y: 2000 + +m[1] });
+      if ((m = s.match(/^F(\d\d)\d{5}$/))) return ok({ b: brand, c: 'jp', y: yy(m[1]) });
+      if ((m = s.match(/^F(\d)\d{5}$/))) return { b: brand, c: 'jp', y: (+m[1] >= 7 ? 1980 : 1990) + +m[1] };
+    }
+    if (brand === 'prs') {
+      if ((m = s.match(/^I([A-E])\d{4,}$/))) return { b: brand, c: 'id', y: 2014 + m[1].charCodeAt(0) - 65, line: 'SE' };
+      if ((m = s.match(/^([A-U])\d{4,6}$/))) return { b: brand, c: 'kr', y: 2000 + m[1].charCodeAt(0) - 65, line: 'SE' };
+      if (/^S2\d{5,}$/.test(s)) return { b: brand, c: 'us', line: 'S2' };
+      if ((m = s.match(/^(0[89]|[12]\d)\d{5,7}$/))) return ok({ b: brand, c: 'us', y: 2000 + +m[1] });
+    }
+    if (brand === 'taylor') {
+      if ((m = s.match(/^([12])(\d)(0[1-9]|1[0-2])([0-3]\d)(\d)\d{3}$/))) return ok({ b: brand, c: m[1] === '1' ? 'us' : 'mx', y: 2000 + +(m[2] + m[5]) });
+      if ((m = s.match(/^(200\d)(0[1-9]|1[0-2])[0-3]\d\d{3}$/))) return { b: brand, y: +m[1] };
+      if ((m = s.match(/^(9[3-9])(0[1-9]|1[0-2])[0-3]\d\d{3}$/))) return { b: brand, y: 1900 + +m[1] };
+    }
+    return null;
+  }
+
+  const tun = (type, ns) => type === 'bass' ? { 4: 'E A D G', 5: 'B E A D G', 6: 'B E A D G C' }[ns] : { 6: 'E A D G B E', 7: 'B E A D G B E', 8: 'F# B E A D G B E', 12: 'E A D G B E (12)' }[ns];
+  const V = (a6, a1, rel, pkb, pkt) => { const o = { a6, a1, rel, pkb, pkt }; Object.keys(o).forEach(k => o[k] === undefined && delete o[k]); return o; };
+
+  // tabela da Fender por raio da escala: r = '7' (7.25"), '9' (9.5" a 12"), '15' (15" a 17")
+  function fenderT(type, r, s) {
+    if (type === 'bass') { const p = r === '7' || /vintage|vintera|american original/.test(s) ? [3.2, 2.4] : [2.8, 2.0]; return r === '7' ? V(2.8, 2.4, .35, ...p) : V(2.4, 2.0, r === '15' ? .25 : .30, ...p); }
+    if (type === 'ac') return V(2.4, 2.0, r === '15' ? .20 : .25);
+    const p = /texas special/.test(s) ? [3.2, 2.4] : /\bh[sh]?[sh]?h\b|\bhss\b|\bhh\b|humbuck|blacktop|jim root|deluxe hh/.test(s) ? [1.6, 1.6] : r === '7' ? [2.4, 2.0] : [2.0, 1.6];
+    return r === '7' ? V(2.0, 1.6, .30, ...p) : r === '15' ? V(1.6, 1.2, .20, ...p) : V(1.6, 1.6, .25, ...p);
+  }
+
+  function lookup(q) {
+    const s = String(q.name || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    let brand = brandOf(s); let sn = serial(q.serial, brand === 'other' ? 'none' : brand);
+    if (!brand && sn) brand = sn.b;
+    if (!s && !sn) return null;
+    const typed = typeOf(s, brand), type = q.type && q.type !== 'oth' ? q.type : (typed || q.type || 'gtr');
+    const nsA = stringsOf(s, brand, type), ns = +q.ns || nsA;
+    const out = { brand, brandName: NAMES[brand] || '', sn, typed, type, ns, nsAuto: nsA, fr: 12, v: {}, k: {}, src: null, look: LOOK[brand] || '', note: '', none: '' };
+    if (type === 'oth') { out.none = 'type'; return out; }
+    if (type === 'ac' && /nylon|classic|cl[aá]ssic|flamenc|\bc-?40\b|\bcg-?\d/.test(s)) { out.none = 'nylon'; return out; }
+    if (!brand && !typed && !s) { out.none = 'model'; return out; }
+    const f = (o, src, fr) => { Object.keys(o).forEach(k => { out.v[k] = o[k]; out.k[k] = 'f'; }); if (src) out.src = SRC[src]; if (fr) out.fr = fr; };
+    const g = o => Object.keys(o).forEach(k => { if (out.v[k] === undefined && o[k] !== undefined) { out.v[k] = o[k]; out.k[k] = 'g'; } });
+    const bass = type === 'bass', ac = type === 'ac', gtr = type === 'gtr';
+
+    if (brand === 'fender' || brand === 'squier') {
+      const rad = /7[.,]25|vintera|american vintage|classic (player )?(50s|60s|70s|series)|'?(5\d|6\d)s? (reissue|ri)\b|\bjv\b/.test(s) && brand === 'fender';
+      out.radAuto = rad || (sn && sn.old) ? '7' : '9'; out.rad = q.ra || out.radAuto;
+      f(fenderT(type, out.rad, s), bass ? 'fbass' : 'fender', ac ? 14 : 17);
+      if (!ac) g({ str: bass ? (ns === 5 ? '.045-.130' : ns === 4 ? '.045-.105' : undefined) : ns === 6 ? '.009-.042' : undefined });
+      if (bass && ns > 4) out.note = 'low';
+    } else if (brand === 'jackson') {
+      if (gtr) f(V(1.6, 1.2, .10, 1.6, 1.6), 'jackson', 17);
+      else if (bass) { f(V(2.4, 2.0, .30), 'jackson', 17); g(V(undefined, undefined, undefined, 2.4, 2.4)); }
+    } else if (brand === 'prs') {
+      const se = /\bse\b/.test(s) || (sn && sn.line === 'SE');
+      if (gtr) {
+        const p = /509|513/.test(s) ? [1.6, 2.0] : /silver sky|fiore|dgt sss|\bsss\b/.test(s) ? [3.2, 1.6] : [2.8, 2.0];
+        if (se) f(V(1.8, 1.6, .20, ...p), 'prsSE'); else f(/floyd/.test(s) ? V(1.8, 1.7, .20, ...p) : V(1.7, 1.6, .20, ...p), 'prsUS');
+        if (ns === 6) f({ str: /holcomb/.test(s) ? '.010-.052' : /277/.test(s) ? '.014-.068' : /\bdgt\b/.test(s) && !se ? '.011-.049' : /fiore/.test(s) ? '.0095-.044' : /chleo/.test(s) ? '.009-.046' : '.010-.046' });
+        if (ns === 7) f({ str: '.010-.064' });
+      } else if (ac) { f(V(2.4, 1.8), 'prsAc'); f({ str: '.012-.053' }); }
+      else if (bass && se) { f(V(2.3, 1.8), 'prsBass'); if (ns < 6) f({ str: ns === 5 ? '.043-.127' : '.043-.105' }); }
+    } else if (brand === 'ibanez') {
+      const hollow = /\b(as|af|ag|am)\d|artcore|\blgb|\bgb\d/.test(s);
+      if (gtr) { f(V({ 7: 2.3, 8: 2.5 }[ns] || 2.1, 1.6, .40, hollow ? 2.3 : 2.0, hollow ? 1.7 : 1.5), 'ibGtr', 14); if (ns === 6) g({ str: hollow ? '.010-.046' : '.009-.042' }); }
+      if (bass) { f(V(2.5, 2.0, .40, ns > 4 ? 2.8 : 2.5, 2.0), 'ibBass'); g({ str: { 4: '.045-.105', 5: '.045-.130' }[ns] }); }
+    } else if (brand === 'musicman') {
+      if (bass) { f(V(ns > 4 ? 2.8 : 2.6, 2.4), 'mm'); f({ pkt: 4.8 }); if (ns < 6) f({ str: ns === 5 ? '.045-.130' : '.045-.100' }); g({ rel: .30 }); }
+      else if (gtr) {
+        const lock = /axis|morse|y2d|albert lee/.test(s), flo = /\bjp|petrucci|majesty|luke|lukather/.test(s);
+        if (lock) f(V(1.6, 1.6), 'mm'); else if (!flo) f(V(1.8, 1.4), 'mm'); else { g(V(1.8, 1.4)); out.src = SRC.mm; }
+        if (ns === 6) (/petrucci|\bjp|majesty/.test(s) ? f({ str: '.010-.046' }) : /axis|luke|silhouette/.test(s) ? f({ str: '.009-.042' }) : 0);
+      }
+    } else if (brand === 'gibson') {
+      if (gtr) { f(V(2.0, 1.2), 'gibson'); g(V(undefined, undefined, .25, 2.4, 2.4)); if (ns === 6) f({ str: '.010-.046' }); }
+    } else if (brand === 'epiphone') {
+      if (gtr) { f(V(2.4, 1.6), 'epi'); g(V(undefined, undefined, .25, 2.4, 2.4)); if (ns === 6) g({ str: '.010-.046' }); }
+      else f(V(2.8, 2.0), 'epi');
+    } else if (brand === 'taylor' && ac) f(ns === 12 ? V(2.0, 1.2) : V(2.4, 1.6), 'taylor');
+    else if (brand === 'martin' && ac) { if (/sc-?13/.test(s)) f(V(2.2, 1.5), 'martinSC'); else f(V(2.6, 1.8), 'martin'); }
+    else if (brand === 'yamaha') {
+      if (ac) f(/\b(f-?\d|apx-?5|cpx-?5)/.test(s) ? V(2.8, 2.0, .25) : V(2.6, 1.8, .25), 'yamAc');
+      if (bass) f(V(ns > 4 ? 3.1 : 3.0, 2.7, undefined, 2.5, 2.5), 'yamBass', 99);
+    }
+
+    // marca sem tabela: referência geral. A ação só entra se nada foi preenchido, para não misturar casas de medição.
+    if (out.v.a6 === undefined) {
+      const r = ac ? V(2.4, 1.6) : bass ? V(2.4, 2.0) : V(1.6, 1.6); g(r); out.fr = ac ? 12 : 17; out.gen = 1;
+      if (ac) g(ns === 6 ? { str: '.012-.053' } : {});
+    }
+    g(V(undefined, undefined, bass ? .30 : .25, ...(ac ? [] : bass ? [2.8, 2.0] : [2.0, 1.6])));
+    if (brand === 'musicman' && bass) delete out.v.pkb, delete out.k.pkb;
+    if (tun(type, ns)) { out.v.tun = tun(type, ns); out.k.tun = out.gen ? 'g' : 'f'; }
+    Object.keys(out.v).forEach(k => { if (typeof out.v[k] === 'number') out.v[k] = out.v[k].toFixed(k === 'rel' ? 2 : 1); });
+    return out;
+  }
+
+  const MODELS = ['Fender Player Stratocaster', 'Fender Player Telecaster', 'Fender American Professional II Stratocaster', 'Fender American Professional II Telecaster', 'Fender American Ultra Stratocaster', 'Fender Vintera Stratocaster', 'Fender Jazzmaster', 'Fender Player Precision Bass', 'Fender Player Jazz Bass', 'Fender Jazz Bass V', 'Squier Sonic Stratocaster', 'Squier Sonic Telecaster', 'Squier Affinity Stratocaster', 'Squier Classic Vibe Stratocaster', 'Squier Classic Vibe Telecaster', 'Squier Affinity Precision Bass', 'Squier Classic Vibe Jazz Bass', 'Gibson Les Paul Standard', 'Gibson Les Paul Studio', 'Gibson SG Standard', 'Gibson ES-335', 'Gibson J-45', 'Epiphone Les Paul Standard', 'Epiphone SG Standard', 'Epiphone Dot ES-335', 'Epiphone Casino', 'Ibanez RG450DX', 'Ibanez RG550', 'Ibanez RG7421', 'Ibanez S521', 'Ibanez GRG121DX', 'Ibanez SR300E Bass', 'Ibanez SR305E Bass', 'Ibanez SR500E Bass', 'Ibanez SR505E Bass', 'Ibanez GSR200 Bass', 'Ibanez GSR205 Bass', 'Ibanez BTB745 Bass', 'PRS SE Custom 24', 'PRS SE Silver Sky', 'PRS Custom 24', 'PRS S2 Custom 24', 'PRS McCarty 594', 'Music Man StingRay Bass', 'Music Man StingRay 5 Bass', 'Music Man JP15', 'Music Man Cutlass', 'Jackson Dinky', 'Jackson Soloist', 'Lakland Skyline 55-02 Bass', 'Lakland Skyline 44-01 Bass', 'Taylor 214ce', 'Taylor 314ce', 'Taylor GS Mini', 'Taylor 814ce', 'Martin D-18', 'Martin D-28', 'Martin 000-15M', 'Martin SC-13E', 'Yamaha FG800', 'Yamaha F310', 'Yamaha APX600', 'Yamaha Pacifica 112V', 'Yamaha TRBX304 Bass', 'Yamaha TRBX305 Bass'];
+  root.TGWSpecs = { lookup, serial, MODELS };
+})(typeof window !== 'undefined' ? window : globalThis);
