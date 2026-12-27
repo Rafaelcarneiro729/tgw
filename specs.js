@@ -44,12 +44,12 @@
   // marcas escritas pelo nome; depois, modelos que só uma marca usa
   const BR = [
     ['squier', /squier|squire/], ['sterling', /sterling by/], ['musicman', /music ?man|ernie ball|\bebmm\b/], ['epiphone', /epiphone|\bepi\b/], ['gibson', /gibson/],
-    ['ibanez', /ibanez/], ['prs', /\bprs\b|paul reed/], ['jackson', /jackson/], ['taylor', /taylor/], ['martin', /\bmartin\b/], ['yamaha', /yamaha/], ['lakland', /lakland/], ['gretsch', /gretsch/], ['fender', /fender/],
+    ['ibanez', /ibanez/], ['prs', /\bprs\b|paul reed/], ['jackson', /jackson/], ['taylor', /taylor/], ['martin', /\bmartin\b/], ['yamaha', /yamaha/], ['lakland', /lakland/], ['gretsch', /gretsch|gretch|gretsh/], ['fender', /fender/],
     ['other', /\b(charvel|esp|ltd|schecter|cort|tagima|giannini|takamine|g ?& ?l|warwick|dean|bc rich|b\.c\.|kramer|suhr|rickenbacker|sire|harley benton|strinberg|memphis|condor|washburn|guild|ovation|spector|hofner|höfner|evh|strandberg|kiesel|carvin|reverend|danelectro|d'?angelico|seagull|alvarez|breedlove|donner|michael|eagle)\b/]
   ];
   const BR2 = [
     ['musicman', /sting ?ray|\bbongo\b|\bjp ?1[0-9]\b|majesty|axis super/], ['prs', /mccarty|silver sky|custom 2[24]|santana se/], ['gibson', /\bj-?45\b|hummingbird|\bes-?335\b/],
-    ['fender', /strat|telecaster|\btele\b|jazzmaster|jaguar|precision|\bp[- ]?bass|jazz bass|\bj[- ]?bass|mustang/], ['ibanez', /\b(rga?|rgd|gio|grg|btb|gsr|ehb|jem|aeg)\d/], ['taylor', /gs mini/]
+    ['fender', /strat|telecaster|\btele\b|jazzmaster|jaguar|precision|\bp[- ]?bass|jazz bass|\bj[- ]?bass|mustang/], ['ibanez', /\b(rga?|rgd|gio|grg|btb|gsr|ehb|jem|aeg|azes|az)\d/], ['gretsch', /\bg(2[1246]|5[2456]|61)\d\d[a-z]*\b|jim dandy|streamliner|electromatic/], ['taylor', /gs mini/]
   ];
   function brandOf(s) { for (const l of [BR, BR2]) for (const [b, re] of l) if (re.test(s)) return b; return ''; }
 
@@ -59,11 +59,17 @@
     if (brand === 'yamaha' && /\b(bb|trb|rbx)-?\d/.test(s)) return 'bass';
     if (brand === 'musicman' && /sting ?ray/.test(s) && !/stingray rs|guitar/.test(s)) return 'bass';
     if (/viol[aã]o|acoustic|ac[uú]stic|dreadnought|nylon|classical/.test(s) && !/acoustasonic/.test(s)) return 'ac';
+    if (brand === 'gretsch') {
+      if (/\bg(2220|2224|5440|5442|5123b|6119b|6128b)/.test(s)) return 'bass';
+      if (/\bg(95\d\d|50[0-3]\d)|jim dandy|rancher/.test(s)) return 'ac';
+      if (/\bg[256]\d{3}|streamliner|electromatic|duo jet|\bjet\b|falcon|nashville|chet atkins|tennessee|broadkaster|penguin/.test(s)) return 'gtr';
+    }
     if (brand === 'martin') return 'ac';
     if (brand === 'taylor') return /\bt[35]\b|t5z|solidbody/.test(s) ? 'gtr' : 'ac';
     if (brand === 'gibson' && /\bj-?\d{2}\b|hummingbird|\bdove\b|\bl-?00\b|sj-?200/.test(s)) return 'ac';
     if (brand === 'yamaha' && /\b(fgx?|fsx?|f|apx|cpx|ll|ls|lj|c)-?\d{2,4}/.test(s)) return 'ac';
     if (brand === 'ibanez' && /\b(aeg|aw|ae|pc|pf)\d/.test(s)) return 'ac';
+    if (brand === 'ibanez' && /\b(azes|az|as|af|ag|am|js|jem|grga?|grx|rga|rgd|s)\d|artcore/.test(s)) return 'gtr';
     if (/strat|telecaster|\btele\b|jazzmaster|jaguar|les paul|\bsg\b|\bes-?3\d\d|\brg\w*\d|custom 2[24]|silver sky|guitarra|electric guitar|pacifica|revstar/.test(s)) return 'gtr';
     return '';
   }
@@ -78,8 +84,9 @@
       return 4;
     }
     if (/\b12 ?-?(str|cord)|twelve[- ]string/.test(s)) return 12;
+    if (brand === 'gretsch' && /\bg\d{4}[a-z]*-12\b/.test(s)) return 12;
     if (/\b8 ?-?(str|cord)/.test(s) || (brand === 'ibanez' && /\brga?d?8\b|\brga?8\d|\bs8\d/.test(s))) return 8;
-    if (/\b7 ?-?(str|cord)/.test(s) || (brand === 'ibanez' && /\brg\w{0,2}7\d{2,3}|\bs7\d{2,3}|\bunv/.test(s)) || (brand === 'prs' && /svn/.test(s))) return 7;
+    if (/\b7 ?-?(str|cord)/.test(s) || (brand === 'ibanez' && /\brg\w{0,2}7\d{2,3}|\bs7\d{2,3}|\baz\d{4}7|\bunv/.test(s)) || (brand === 'prs' && /svn/.test(s))) return 7;
     return 6;
   }
 
@@ -119,6 +126,10 @@
       }
       if ((m = s.match(/^(1[4-9])\d{7}$/))) return { b: brand, c: 'us', y: 2000 + +m[1] };
     }
+    // blog.gretschguitars.com: duas letras (país e fábrica), ano, mês e sequência
+    if (brand === 'gretsch' || !brand) {
+      if ((m = s.match(brand ? /^(JT|JD|JF|KP|KS|CY|CS)[A-Z]?(\d\d)(0[1-9]|1[0-2])\d{4}$/ : /^(JT|JF|KP)(\d\d)(0[1-9]|1[0-2])\d{4}$/))) return ok({ b: 'gretsch', c: { J: 'jp', K: 'kr' }[m[1][0]] || (m[1] === 'CY' ? 'cn' : 'us'), y: 2000 + +m[2], line: m[1] === 'CS' ? 'Custom Shop' : undefined });
+    }
     if (brand === 'epiphone' && (m = s.match(/^[A-Z]{0,2}(\d\d)(0[1-9]|1[0-2])\d{4,}$/))) return ok({ b: brand, y: yy(m[1]) });
     if (brand === 'ibanez') {
       if ((m = s.match(/^I(\d\d)(0[1-9]|1[0-2])\d{4,5}$/))) return ok({ b: brand, c: 'id', y: 2000 + +m[1] });
@@ -156,6 +167,7 @@
   // quantos captadores o modelo costuma ter (dá para trocar na ficha)
   function pickupsOf(s, brand, type) {
     if (type === 'ac') return 0;
+    if (brand === 'gretsch') return 2;
     if (type === 'bass') {
       if (brand === 'musicman') return /\bhh\b|\bhs\b/.test(s) ? 2 : 1;
       if (/\bpj\b|p\/j/.test(s)) return 2;
@@ -163,6 +175,7 @@
     }
     if (/\bhh\b/.test(s)) return 2;
     if (/\b(hss|hsh|sss)\b|\bstrat\b|stratocaster|nashville|pacifica|silver sky|\b513\b|\b509\b|fiore|cutlass|silhouette|\bluke\b|\bjem\d|tg-?530/.test(s)) return 3;
+    if (brand === 'ibanez' && /\baz(es)?(22|3|4)\d/.test(s)) return 3;
     if (/junior|esquire/.test(s)) return 1;
     if (brand === 'ibanez' && /\brg(3[57]|4[57]|5[57])\d|\bgrg1[47]0|\bgrx/.test(s)) return 3;
     return 2;
@@ -172,6 +185,9 @@
   // Squier Sonic e Classic Vibe), ibanez.com (RG550 430mm, RG450DXB e S521 400mm, SR300E, SR305E, SR505, GSR200 e GSR205 305mm, BTB605/745/865 400mm), prsguitars.com
   // (Custom 24, S2, SE, Silver Sky), music-man.com (guia de baixos), Yamaha (catálogo EG 2016 e specs TRBX/BB),
   // support.jacksonguitars.com, taylorguitars.com (GS Mini), páginas de loja para Gibson, Epiphone, Martin, Lakland 55-01/55-02 e Yamaha FG800.
+  // Ibanez (páginas de produto): RG421, RG7421, GRG121DX, RGA42FM, RGD61 e JEM7VP 400mm; RG565 e RG652 430mm; JS240PS e AZES40 250mm;
+  // AZ2204, AZ2402, AS73, AF75, SR370 e SR600 305mm; GSR206 400mm; EHB1005MS 500mm; AEG50 400mm.
+  // Gretsch (ficha do modelo reproduzida por lojas): G2210, G2220, G2420, G2622, G5220, G5420, G6120 e G6128 com 12".
   // Sem fonte boa fica em branco: melhor medir com o gabarito.
   function radiusOf(s, brand, type, sn, r) {
     const bass = type === 'bass', ac = type === 'ac', gtr = type === 'gtr';
@@ -192,14 +208,20 @@
       if (/silver sky/.test(s)) return [/\bse\b/.test(s) || (sn && sn.line === 'SE') ? '8.5"' : '7.25"', 'f'];
       return ['10"', /custom 24/.test(s) ? 'f' : 'g'];
     }
+    if (brand === 'gretsch') return ac ? null : ['12"', /\bg(2210|2220|2420|2622|5220|5420|6120|6128)/.test(s) ? 'f' : 'g'];
     if (brand === 'ibanez') {
-      if (bass) return /\bsr(30|50)[05]|\bgsr20[05]/.test(s) ? ['12"', 'f'] : /\bg?sr\d/.test(s) ? ['12"', 'g'] : /\bbtb\d/.test(s) ? ['15.75"', /btb(605|745|865)/.test(s) ? 'f' : 'g'] : null;
+      if (/\baeg50/.test(s)) return ['15.75"', 'f'];
+      if (/\bgsr206/.test(s)) return ['15.75"', 'f'];
+      if (/\behb\d/.test(s)) return ['19.7"', /ehb1005/.test(s) ? 'f' : 'g'];
+      if (bass) return /\bsr(30|50)[05]|\bsr(370|600)|\bgsr20[05]/.test(s) ? ['12"', 'f'] : /\bg?sr\d/.test(s) ? ['12"', 'g'] : /\bbtb\d/.test(s) ? ['15.75"', /btb(605|745|865)/.test(s) ? 'f' : 'g'] : null;
       if (!gtr) return null;
-      if (/\brg55\d/.test(s)) return ['16.9"', 'f'];
+      if (/\bjem7vp/.test(s)) return ['15.75"', 'f'];
+      if (/\baz/.test(s)) return /\bazes/.test(s) ? ['9.8"', /azes40/.test(s) ? 'f' : 'g'] : ['12"', /\baz2(204|402)/.test(s) ? 'f' : 'g'];
+      if (/\brg(55\d|565|652)/.test(s)) return ['16.9"', 'f'];
       if (/prestige|genesis|j\.? ?custom|\bjem/.test(s)) return ['16.9"', 'g'];
-      if (/\bjs\d/.test(s)) return ['10"', 'g'];
-      if (/\b(as|af|ag|am)\d|artcore|\blgb|\bgb\d/.test(s)) return ['12"', 'g'];
-      return /\b(grga?|gio|rga?|rgd|s)\d/.test(s) ? ['15.75"', /\b(rg450|s521)/.test(s) ? 'f' : 'g'] : null;
+      if (/\bjs\d/.test(s)) return ['9.8"', /js240/.test(s) ? 'f' : 'g'];
+      if (/\b(as|af|ag|am)\d|artcore|\blgb|\bgb\d/.test(s)) return ['12"', /\b(as73|af75)/.test(s) ? 'f' : 'g'];
+      return /\b(grga?|gio|rga?|rgd|s)\d/.test(s) ? ['15.75"', /\b(rg450|s521|rg421|rg7421|grg121|rga42|rgd61)/.test(s) ? 'f' : 'g'] : null;
     }
     if (brand === 'musicman') {
       if (bass) return /classic|caprice|cutlass|40th|smoothie/.test(s) ? ['7.5"', 'f'] : ['11"', 'f'];
@@ -220,8 +242,9 @@
   }
 
   function lookup(q) {
-    const s = String(q.name || '').toLowerCase().replace(/\s+/g, ' ').trim();
-    let brand = brandOf(s); let sn = serial(q.serial, brand === 'other' ? 'none' : brand);
+    let s = String(q.name || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    let brand = brandOf(s); if (brand === 'gretsch') s = s.replace(/(^|\s)(\d{4}[a-z]*)/g, '$1g$2'); // "Gretsch 5420T"
+    let sn = serial(q.serial, brand === 'other' ? 'none' : brand);
     if (!brand && sn) brand = sn.b;
     if (!s && !sn) return null;
     const typed = typeOf(s, brand), type = q.type && q.type !== 'oth' ? q.type : (typed || q.type || 'gtr');
@@ -240,7 +263,8 @@
       const rad = /7[.,]25|vintera|american vintage|classic (player )?(50s|60s|70s|series)|'?(5\d|6\d)s? (reissue|ri)\b|\bjv\b/.test(s) && brand === 'fender';
       out.radAuto = rad || (sn && sn.old) ? '7' : '9'; out.rad = q.ra || out.radAuto;
       f(fenderT(type, out.rad, s), bass ? 'fbass' : 'fender', ac ? 14 : 17);
-      if (gtr && ns === 6 && /player|affinity|sonic/.test(s)) f({ str: '.009-.042' });
+      if (gtr && ns === 6 && (/player|affinity|sonic/.test(s) || /\bam(erican)? pro(fessional)? ii\b/.test(s) && /strat|tele/.test(s) || /(ultra|vintera) ii\b/.test(s) && /strat/.test(s))) f({ str: '.009-.042' });
+      if (bass && ns === 4 && /(player|\bam(erican)? pro(fessional)?) ii\b/.test(s)) f({ str: '.045-.105' });
       if (!ac) g({ str: bass ? (ns === 5 ? '.045-.130' : ns === 4 ? '.045-.105' : undefined) : ns === 6 ? '.009-.042' : undefined });
       if (bass && ns > 4) out.note = 'low';
     } else if (brand === 'jackson') {
@@ -257,12 +281,14 @@
       else if (bass && se) { f(V(2.3, 1.8), 'prsBass'); if (ns < 6) f({ str: ns === 5 ? '.043-.127' : '.043-.105' }); }
     } else if (brand === 'ibanez') {
       const hollow = /\b(as|af|ag|am)\d|artcore|\blgb|\bgb\d/.test(s);
-      if (gtr) { f(V({ 7: 2.3, 8: 2.5 }[ns] || 2.1, 1.6, .40, hollow ? 2.3 : 2.0, hollow ? 1.7 : 1.5), 'ibGtr', 14); if (ns === 6) /\b(rg550|rg450)/.test(s) ? f({ str: '.009-.042' }) : /\bs521/.test(s) ? f({ str: '.010-.046' }) : g({ str: hollow ? '.010-.046' : '.009-.042' }); }
+      if (gtr) { f(V({ 7: 2.3, 8: 2.5 }[ns] || 2.1, 1.6, .40, hollow ? 2.3 : 2.0, hollow ? 1.7 : 1.5), 'ibGtr', 14); if (ns === 7 && /\brg7421/.test(s)) f({ str: '.010-.059' }); if (ns === 6) /\b(as73|af75)/.test(s) ? f({ str: '.010-.052' }) : /\b(rg421|grg121|rga42|rgd61|az2204|az2402|azes40)/.test(s) ? f({ str: '.010-.046' }) : /\b(rg550|rg450|rg565|rg652|jem7vp|js240)/.test(s) ? f({ str: '.009-.042' }) : /\bs521/.test(s) ? f({ str: '.010-.046' }) : g({ str: hollow ? '.010-.046' : '.009-.042' }); }
       if (bass) { f(V(2.5, 2.0, .40, ns > 4 ? 2.8 : 2.5, 2.0), 'ibBass'); 
         // encordoamento de fábrica nas páginas de produto da Ibanez
         if (/\bgsr200/.test(s) && ns === 4) f({ str: '.045-.100' }); else if (/\bgsr205/.test(s) && ns === 5) f({ str: '.045-.125' });
-        else if (/\bsr30[05]|\bsr505|\bbtb(605|745|865)/.test(s) && ns === nsA) f({ str: ns === 5 ? '.045-.130' : '.045-.105' });
+        else if (/\bgsr206/.test(s) && ns === 6) f({ str: '.032-.125' });
+        else if (/\bsr30[05]|\bsr(370|600)|\bsr505|\behb1005|\bbtb(605|745|865)/.test(s) && ns === nsA) f({ str: ns === 5 ? '.045-.130' : '.045-.105' });
         else g({ str: { 4: '.045-.105', 5: '.045-.130' }[ns] }); }
+      if (ac && /\baeg50/.test(s)) f({ str: '.012-.053' });
     } else if (brand === 'musicman') {
       if (bass) { f(V(ns > 4 ? 2.8 : 2.6, 2.4), 'mm'); f({ pkt: 4.8 }); if (ns < 6) f({ str: ns === 5 ? '.045-.130' : '.045-.100' }); o({ rel: .30 }, 'oMM'); }
       else if (gtr) {
@@ -275,7 +301,13 @@
     } else if (brand === 'epiphone') {
       if (gtr) { f(V(2.4, 1.6), 'epi'); g(V(undefined, undefined, .25, 2.4, 2.4)); if (ns === 6) g({ str: '.010-.046' }); }
       else f(V(2.8, 2.0), 'epi');
-    } else if (brand === 'gretsch') f(ac ? V(2.4, 2.0, .20) : bass ? V(1.6, 1.6, .20, 3.2, 2.4) : V(1.6, 1.6, .20, 2.4, 1.6), 'gretsch');
+    } else if (brand === 'gretsch') {
+      f(ac ? V(2.4, 2.0, .20) : bass ? V(1.6, 1.6, .20, 3.2, 2.4) : V(1.6, 1.6, .20, 2.4, 1.6), 'gretsch');
+      if (gtr && ns === 6) /\bg(2210|2622|5220)/.test(s) ? f({ str: '.010-.046' }) : /\bg(5420|6120)/.test(s) ? f({ str: '.011-.049' }) : g({ str: /\bg(54|61)|falcon|nashville|chet/.test(s) ? '.011-.049' : '.010-.046' });
+      if (bass && ns === 4) /\bg2220/.test(s) ? f({ str: '.045-.105' }) : g({ str: '.045-.105' });
+      // a própria tabela avisa: Filter'Tron e Dynasonic não têm ajuste de altura
+      if (!ac && !/\bg(2\d{3}|52\d\d)|broad.?tron|streamliner/.test(s)) out.note = 'fix';
+    }
     else if (brand === 'lakland') { o(V(ns > 4 ? undefined : 2.2, ns > 4 ? undefined : 2.0), 'oLakAct'); o({ rel: .33 }, 'oLakRel'); if (/55-?0\d/.test(s) && ns === 5) f({ str: '.045-.130' }); }
     else if (brand === 'taylor' && ac) f(ns === 12 ? V(2.0, 1.2) : V(2.4, 1.6), 'taylor');
     else if (brand === 'martin' && ac) { if (/sc-?13/.test(s)) f(V(2.2, 1.5), 'martinSC'); else f(V(2.6, 1.8), 'martin'); }
@@ -316,6 +348,6 @@
     return out;
   }
 
-  const MODELS = ['Fender Player Stratocaster', 'Fender Player Telecaster', 'Fender American Professional II Stratocaster', 'Fender American Professional II Telecaster', 'Fender American Ultra Stratocaster', 'Fender Vintera Stratocaster', 'Fender Jazzmaster', 'Fender Player Precision Bass', 'Fender Player Jazz Bass', 'Fender Jazz Bass V', 'Squier Sonic Stratocaster', 'Squier Sonic Telecaster', 'Squier Affinity Stratocaster', 'Squier Classic Vibe Stratocaster', 'Squier Classic Vibe Telecaster', 'Squier Affinity Precision Bass', 'Squier Classic Vibe Jazz Bass', 'Gibson Les Paul Standard', 'Gibson Les Paul Studio', 'Gibson SG Standard', 'Gibson ES-335', 'Gibson J-45', 'Epiphone Les Paul Standard', 'Epiphone SG Standard', 'Epiphone Dot ES-335', 'Epiphone Casino', 'Ibanez RG450DX', 'Ibanez RG550', 'Ibanez RG7421', 'Ibanez S521', 'Ibanez GRG121DX', 'Ibanez SR300E Bass', 'Ibanez SR305E Bass', 'Ibanez SR500E Bass', 'Ibanez SR505E Bass', 'Ibanez GSR200 Bass', 'Ibanez GSR205 Bass', 'Ibanez BTB605 Bass', 'Ibanez BTB745 Bass', 'Ibanez BTB865MS Bass', 'PRS SE Custom 24', 'PRS SE Silver Sky', 'PRS Custom 24', 'PRS S2 Custom 24', 'PRS McCarty 594', 'Music Man StingRay Bass', 'Music Man StingRay 5 Bass', 'Music Man JP15', 'Music Man Cutlass', 'Jackson Dinky', 'Jackson Soloist', 'Lakland Skyline 55-02 Bass', 'Lakland Skyline 44-01 Bass', 'Taylor 214ce', 'Taylor 314ce', 'Taylor GS Mini', 'Taylor 814ce', 'Martin D-18', 'Martin D-28', 'Martin 000-15M', 'Martin SC-13E', 'Yamaha FG800', 'Yamaha F310', 'Yamaha APX600', 'Yamaha Pacifica 112V', 'Yamaha TRBX304 Bass', 'Yamaha TRBX305 Bass'];
+  const MODELS = ['Fender Player Stratocaster', 'Fender Player Telecaster', 'Fender American Professional II Stratocaster', 'Fender American Professional II Telecaster', 'Fender American Ultra Stratocaster', 'Fender Vintera Stratocaster', 'Fender Jazzmaster', 'Fender American Ultra II Stratocaster', 'Fender Vintera II 60s Stratocaster', 'Fender Player II Stratocaster', 'Fender Player II Precision Bass', 'Fender Player II Jazz Bass', 'Fender American Professional II Precision Bass', 'Fender Player Precision Bass', 'Fender Player Jazz Bass', 'Fender Jazz Bass V', 'Squier Sonic Stratocaster', 'Squier Sonic Telecaster', 'Squier Affinity Stratocaster', 'Squier Classic Vibe Stratocaster', 'Squier Classic Vibe Telecaster', 'Squier Affinity Precision Bass', 'Squier Classic Vibe Jazz Bass', 'Gibson Les Paul Standard', 'Gibson Les Paul Studio', 'Gibson SG Standard', 'Gibson ES-335', 'Gibson J-45', 'Epiphone Les Paul Standard', 'Epiphone SG Standard', 'Epiphone Dot ES-335', 'Epiphone Casino', 'Ibanez RG450DX', 'Ibanez RG550', 'Ibanez RG7421', 'Ibanez S521', 'Ibanez GRG121DX', 'Ibanez SR300E Bass', 'Ibanez SR305E Bass', 'Ibanez SR500E Bass', 'Ibanez SR505E Bass', 'Ibanez GSR200 Bass', 'Ibanez GSR205 Bass', 'Ibanez BTB605 Bass', 'Ibanez BTB745 Bass', 'Ibanez BTB865MS Bass', 'Ibanez RG421', 'Ibanez RG565', 'Ibanez RG652AHM', 'Ibanez RGA42FM', 'Ibanez RGD61', 'Ibanez AZ2204', 'Ibanez AZ2402', 'Ibanez AZES40', 'Ibanez JEM7VP', 'Ibanez JS240PS', 'Ibanez AS73', 'Ibanez AF75', 'Ibanez AEG50', 'Ibanez SR370E Bass', 'Ibanez SR600E Bass', 'Ibanez GSR206 Bass', 'Ibanez EHB1005MS Bass', 'Gretsch G2210 Streamliner Junior Jet', 'Gretsch G2420T Streamliner', 'Gretsch G2622 Streamliner', 'Gretsch G5220 Electromatic Jet BT', 'Gretsch G5420T Electromatic', 'Gretsch G5422T Electromatic', 'Gretsch G6120T Nashville', 'Gretsch G6128T Duo Jet', 'Gretsch G2220 Junior Jet Bass', 'Gretsch G5440LSB Bass', 'Gretsch G9500 Jim Dandy', 'PRS SE Custom 24', 'PRS SE Silver Sky', 'PRS Custom 24', 'PRS S2 Custom 24', 'PRS McCarty 594', 'Music Man StingRay Bass', 'Music Man StingRay 5 Bass', 'Music Man JP15', 'Music Man Cutlass', 'Jackson Dinky', 'Jackson Soloist', 'Lakland Skyline 55-02 Bass', 'Lakland Skyline 44-01 Bass', 'Taylor 214ce', 'Taylor 314ce', 'Taylor GS Mini', 'Taylor 814ce', 'Martin D-18', 'Martin D-28', 'Martin 000-15M', 'Martin SC-13E', 'Yamaha FG800', 'Yamaha F310', 'Yamaha APX600', 'Yamaha Pacifica 112V', 'Yamaha TRBX304 Bass', 'Yamaha TRBX305 Bass'];
   root.TGWSpecs = { lookup, serial, MODELS };
 })(typeof window !== 'undefined' ? window : globalThis);
